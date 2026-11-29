@@ -8,6 +8,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"shopbd/backend/internal/proxytrust"
 )
 
 type Config struct {
@@ -23,7 +25,15 @@ type Config struct {
 	CookieDomain      string
 	AutoCreateIndexes bool
 	TrustProxy        bool
-	RedisURL          string // optional; default Redis for both rate limiting and cache
+	// Who may describe the visitor (see internal/middleware/proxy_trust.go).
+	// TrustProxy alone never makes the API believe a header: the TCP peer
+	// must be inside TrustedProxies, or the request must carry a valid
+	// signature made with ClientForwardSecret.
+	TrustedProxies      proxytrust.Spec // TRUSTED_PROXY_CIDRS
+	ClientForwardSecret []byte          // CLIENT_FORWARD_SECRET, shared with the Next.js server
+	TrustedGeoProviders []string        // TRUSTED_GEO_PROVIDERS: cloudflare, vercel, cloudfront
+	ClientDebugLog      bool            // CLIENT_DEBUG_LOG: temporary resolver diagnostics
+	RedisURL            string          // optional; default Redis for both rate limiting and cache
 
 	// Redis, split by purpose. Rate-limit data and cache data use different
 	// URLs when set, so they can live on separate instances (rate limits must
@@ -160,6 +170,7 @@ func FromLookup(lookup Lookup) (*Config, error) {
 	if c.TrustProxy, err = parseBool(get("TRUST_PROXY", "false")); err != nil {
 		fail("TRUST_PROXY must be true or false")
 	}
+	c.loadProxyTrust(get, fail)
 
 	c.RedisURL = get("REDIS_URL", "")
 	if c.RedisURL != "" && !strings.HasPrefix(c.RedisURL, "redis://") && !strings.HasPrefix(c.RedisURL, "rediss://") {
@@ -266,6 +277,42 @@ func (c *Config) loadRedisTuning(get func(key, def string) string, fail func(for
 	c.SessionCacheTTL = durVal("SESSION_CACHE_TTL", "5m", 5*time.Second, time.Hour)
 	if c.SessionAlerts, err = parseBool(get("SESSION_NEW_DEVICE_ALERTS", "true")); err != nil {
 		fail("SESSION_NEW_DEVICE_ALERTS must be true or false")
+	}
+}
+
+// loadProxyTrust reads the settings that decide whose forwarding headers are
+// believed. Everything is off or empty unless TRUST_PROXY=true.
+func (c *Config) loadProxyTrust(get func(key, def string) string, fail func(format string, args ...any)) {
+	spec, err := proxytrust.Parse(get("TRUSTED_PROXY_CIDRS", proxytrust.DefaultCIDRs))
+	if err != nil {
+		fail("TRUSTED_PROXY_CIDRS: %v", err)
+	}
+	c.TrustedProxies = spec
+
+	secret := get("CLIENT_FORWARD_SECRET", "")
+	switch {
+	case secret == "":
+	case len(secret) < 32:
+		fail("CLIENT_FORWARD_SECRET must be at least 32 bytes long (generate one with: openssl rand -hex 32)")
+	case strings.ContainsAny(secret, "<>") || strings.Contains(strings.ToLower(secret), "change_me"):
+		fail("CLIENT_FORWARD_SECRET still contains a placeholder value")
+	case !c.TrustProxy:
+		fail("CLIENT_FORWARD_SECRET has no effect unless TRUST_PROXY=true")
+	}
+	c.ClientForwardSecret = []byte(secret)
+
+	for _, p := range strings.FieldsFunc(get("TRUSTED_GEO_PROVIDERS", "cloudflare"), func(r rune) bool { return r == ',' || r == ' ' }) {
+		switch p = strings.ToLower(p); p {
+		case "cloudflare", "vercel", "cloudfront":
+			c.TrustedGeoProviders = append(c.TrustedGeoProviders, p)
+		default:
+			fail("TRUSTED_GEO_PROVIDERS entry %q is not one of cloudflare, vercel, cloudfront", p)
+		}
+	}
+
+	var perr error
+	if c.ClientDebugLog, perr = parseBool(get("CLIENT_DEBUG_LOG", "false")); perr != nil {
+		fail("CLIENT_DEBUG_LOG must be true or false")
 	}
 }
 

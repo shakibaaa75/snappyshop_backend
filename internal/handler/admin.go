@@ -33,12 +33,10 @@ func adminClaims(r *http.Request) (string, bool) {
 	return c.UserID, true
 }
 
-func clientIP(r *http.Request) string {
-	if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
-		return strings.TrimSpace(strings.Split(xff, ",")[0])
-	}
-	return r.RemoteAddr
-}
+// clientIP is the address ClientContext resolved (trusted proxies only). The
+// left-most X-Forwarded-For entry it used before is whatever the caller typed,
+// so an admin audit record could name any address.
+func clientIP(r *http.Request) string { return middleware.RequestIP(r) }
 
 func queryInt(s string, def int) int {
 	if s == "" {

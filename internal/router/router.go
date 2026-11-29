@@ -150,7 +150,19 @@ func New(d Deps) http.Handler {
 	r.Use(middleware.Recoverer(log))
 	// Who is calling (browser, OS, IP, approximate location, device cookie),
 	// for the session record a sign-in creates. Reads headers only.
-	r.Use(middleware.ClientContext(cfg.TrustProxy))
+	// TRUST_PROXY alone is not enough to believe a header: the policy also
+	// needs the TCP peer inside TRUSTED_PROXY_CIDRS, or a valid signature
+	// from the Next.js server (CLIENT_FORWARD_SECRET).
+	proxyPolicy := middleware.NewProxyPolicy(middleware.ProxyConfig{
+		Enabled:       cfg.TrustProxy,
+		Trust:         cfg.TrustedProxies,
+		ForwardSecret: cfg.ClientForwardSecret,
+		GeoProviders:  cfg.TrustedGeoProviders,
+		Debug:         cfg.ClientDebugLog,
+		Log:           log,
+	})
+	middleware.SetProxyPolicy(proxyPolicy)
+	r.Use(middleware.ClientContext(proxyPolicy))
 	// Gzip for JSON answers: the storefront and marketplace lists are 100 KB to
 	// 2 MB of JSON, which compresses about ten times. Only when the client sends
 	// Accept-Encoding: gzip.

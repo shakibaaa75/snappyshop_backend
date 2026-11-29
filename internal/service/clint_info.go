@@ -26,6 +26,12 @@ type ClientInfo struct {
 	DeviceID string
 }
 
+// LocationUnavailable is what the Devices & sessions list shows when no
+// trustworthy location was recorded (no trusted proxy vouched for one, or the
+// session predates location capture). It is applied when the list is built,
+// not stored, so the new-device email still omits an unknown location.
+const LocationUnavailable = "Location unavailable"
+
 type clientInfoKey struct{}
 
 // WithClientInfo returns a context carrying ci.

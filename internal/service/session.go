@@ -561,7 +561,7 @@ func (s *AuthService) ListSessions(ctx context.Context, userID, currentID string
 		}
 		v := SessionView{
 			ID: r.ID, DeviceType: r.DeviceType, DeviceName: r.DeviceName, OS: r.OS, Browser: r.Browser,
-			IP: r.IP, Location: r.Location, CreatedAt: r.CreatedAt, LastActiveAt: r.LastActiveAt,
+			IP: r.IP, Location: locationOrUnavailable(r.Location), CreatedAt: r.CreatedAt, LastActiveAt: r.LastActiveAt,
 		}
 		if currentID != "" && r.ID == currentID {
 			// The caller is using this device right now; the stored value
@@ -619,6 +619,13 @@ func resolveDevice(raw string) (hash, fresh string) {
 		return "", ""
 	}
 	return hashToken(id), id
+}
+
+func locationOrUnavailable(v string) string {
+	if strings.TrimSpace(v) == "" {
+		return LocationUnavailable
+	}
+	return v
 }
 
 func clipText(v string, n int) string {

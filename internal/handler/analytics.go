@@ -2,7 +2,6 @@ package handler
 
 import (
 	"log/slog"
-	"net"
 	"net/http"
 	"strings"
 
@@ -29,25 +28,10 @@ type trackBody struct {
 	VisitorID string `json:"visitorId"`
 }
 
-// clientIP returns the caller's IP. It only trusts proxy headers when
-// TrustProxy is on, otherwise anyone could spoof them.
+// clientIP returns the caller's IP using the same trusted-proxy rules as rate
+// limiting and session records (see middleware.ClientIP).
 func (h *AnalyticsHandler) clientIP(r *http.Request) string {
-	if h.TrustProxy {
-		if ip := strings.TrimSpace(r.Header.Get("X-Real-IP")); ip != "" {
-			return ip
-		}
-		if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
-			// left-most entry is the original client
-			if first := strings.TrimSpace(strings.Split(xff, ",")[0]); first != "" {
-				return first
-			}
-		}
-	}
-	host, _, err := net.SplitHostPort(r.RemoteAddr)
-	if err != nil {
-		return r.RemoteAddr
-	}
-	return host
+	return middleware.ClientIP(r, h.TrustProxy)
 }
 
 // Track — POST /api/v1/analytics/events (public)

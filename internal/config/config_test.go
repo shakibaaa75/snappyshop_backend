@@ -198,3 +198,49 @@ func TestRedisOTPURL(t *testing.T) {
 		t.Fatalf("bad scheme: err=%v", err)
 	}
 }
+
+func TestProxyTrustDefaultsAndValidation(t *testing.T) {
+	c, err := FromLookup(lookupFrom(validEnv()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.TrustProxy || c.TrustedProxies.Empty() || len(c.ClientForwardSecret) != 0 || c.ClientDebugLog {
+		t.Errorf("defaults wrong: %+v", c)
+	}
+	if len(c.TrustedGeoProviders) != 1 || c.TrustedGeoProviders[0] != "cloudflare" {
+		t.Errorf("geo providers default: %v", c.TrustedGeoProviders)
+	}
+
+	env := validEnv()
+	env["TRUST_PROXY"] = "true"
+	env["TRUSTED_PROXY_CIDRS"] = "loopback,203.0.113.0/24"
+	env["CLIENT_FORWARD_SECRET"] = strings.Repeat("f", 40)
+	env["TRUSTED_GEO_PROVIDERS"] = "cloudflare, vercel"
+	env["CLIENT_DEBUG_LOG"] = "true"
+	c, err = FromLookup(lookupFrom(env))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !c.TrustProxy || len(c.ClientForwardSecret) != 40 || len(c.TrustedGeoProviders) != 2 || !c.ClientDebugLog {
+		t.Errorf("parsed config wrong: %+v", c)
+	}
+
+	bad := map[string]map[string]string{
+		"trust everything":     {"TRUST_PROXY": "true", "TRUSTED_PROXY_CIDRS": "0.0.0.0/0"},
+		"garbage cidr":         {"TRUSTED_PROXY_CIDRS": "banana"},
+		"short forward secret": {"TRUST_PROXY": "true", "CLIENT_FORWARD_SECRET": "short"},
+		"secret without proxy": {"CLIENT_FORWARD_SECRET": strings.Repeat("f", 40)},
+		"placeholder secret":   {"TRUST_PROXY": "true", "CLIENT_FORWARD_SECRET": "CHANGE_ME_please_replace_this_value_now"},
+		"unknown geo provider": {"TRUSTED_GEO_PROVIDERS": "maxmind"},
+		"bad debug flag":       {"CLIENT_DEBUG_LOG": "maybe"},
+	}
+	for name, extra := range bad {
+		env := validEnv()
+		for k, v := range extra {
+			env[k] = v
+		}
+		if _, err := FromLookup(lookupFrom(env)); err == nil {
+			t.Errorf("%s: expected an error", name)
+		}
+	}
+}

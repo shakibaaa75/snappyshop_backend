@@ -2,9 +2,7 @@ package middleware
 
 import (
 	"log/slog"
-	"net"
 	"net/http"
-	"strings"
 	"sync"
 	"time"
 
@@ -79,23 +77,38 @@ func (k *KeyedLimiter) Allow(key string) (bool, time.Duration) {
 	return true, 0
 }
 
-// ClientIP returns the client address. X-Forwarded-For is only consulted when
-// trustProxy is set (the API runs behind a trusted reverse proxy); the last
-// entry is used because that is the one appended by the nearest proxy.
+// ClientIP returns the visitor's address.
+//
+// With trustProxy false it is always the TCP peer. With trustProxy true the
+// answer comes from the installed ProxyPolicy (see proxy_trust.go): a signed
+// hand-off from the Next.js server, or X-Forwarded-For / CF-Connecting-IP /
+// X-Real-IP, but only when the TCP peer is inside TRUSTED_PROXY_CIDRS, and
+// never "the last entry" or "the first entry" blindly. A direct request from
+// anywhere else cannot choose its own address.
 func ClientIP(r *http.Request, trustProxy bool) string {
-	if trustProxy {
-		if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
-			parts := strings.Split(xff, ",")
-			if ip := strings.TrimSpace(parts[len(parts)-1]); ip != "" {
-				return ip
-			}
-		}
+	if !trustProxy {
+		return peerString(r)
 	}
-	host, _, err := net.SplitHostPort(r.RemoteAddr)
-	if err != nil {
-		return r.RemoteAddr
+	// ClientContext already resolved this request; reuse it (this also keeps
+	// the HMAC check to one per request).
+	if v, ok := r.Context().Value(viewKey{}).(ClientView); ok {
+		return v.IP
 	}
-	return host
+	p := defaultPolicy.Load()
+	if p == nil || !p.enabled {
+		p = fallbackPolicy
+	}
+	return p.Resolve(r).IP
+}
+
+// RequestIP is the address ClientContext resolved for this request, for code
+// that has no TrustProxy flag of its own (audit logs). Without ClientContext
+// in front it is the TCP peer, never a header value.
+func RequestIP(r *http.Request) string {
+	if v, ok := r.Context().Value(viewKey{}).(ClientView); ok {
+		return v.IP
+	}
+	return peerString(r)
 }
 
 // RateLimit limits requests per client IP.

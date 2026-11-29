@@ -135,14 +135,27 @@ func TestRateLimitMiddlewareReturns429WithRetryAfter(t *testing.T) {
 }
 
 func TestClientIP(t *testing.T) {
+	// The peer is a private-network proxy (Nginx, Caddy, Render's load
+	// balancer), so the chain is walked from the right and the forged
+	// left-most entry is ignored.
 	req := httptest.NewRequest("GET", "/", nil)
-	req.RemoteAddr = "203.0.113.9:5555"
+	req.RemoteAddr = "10.0.0.9:5555"
 	req.Header.Set("X-Forwarded-For", "6.6.6.6, 198.51.100.7")
-	if got := ClientIP(req, false); got != "203.0.113.9" {
+	if got := ClientIP(req, false); got != "10.0.0.9" {
 		t.Errorf("untrusted proxy: got %s", got)
 	}
 	if got := ClientIP(req, true); got != "198.51.100.7" {
-		t.Errorf("trusted proxy should use the entry appended by the nearest proxy, got %s", got)
+		t.Errorf("trusted proxy should skip trusted hops and stop at the first other address, got %s", got)
+	}
+
+	// TRUST_PROXY=true is not enough: a direct caller outside the trusted
+	// ranges cannot pick its own address.
+	direct := httptest.NewRequest("GET", "/", nil)
+	direct.RemoteAddr = "203.0.113.9:5555"
+	direct.Header.Set("X-Forwarded-For", "6.6.6.6, 198.51.100.7")
+	direct.Header.Set("X-Real-IP", "7.7.7.7")
+	if got := ClientIP(direct, true); got != "203.0.113.9" {
+		t.Errorf("direct caller must not choose its address, got %s", got)
 	}
 }
 
