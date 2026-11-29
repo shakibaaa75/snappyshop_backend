@@ -55,7 +55,8 @@ func newEnv(t *testing.T, limits *Limits) *env {
 			Refresh:    LimitSpec{Every: time.Millisecond, Burst: 1000},
 		}
 	}
-	h := New(Deps{Config: cfg, Log: slog.New(slog.NewTextHandler(io.Discard, nil)), Auth: svc, Limits: limits})
+	reset := service.NewPasswordResetService(users, memrepo.NewPasswordResets(), password.New(password.Params{Memory: 8, Time: 1, Threads: 1, KeyLen: 32, SaltLen: 16}), nil, cfg.JWTSecret)
+	h := New(Deps{PasswordReset: reset, Config: cfg, Log: slog.New(slog.NewTextHandler(io.Discard, nil)), Auth: svc, Limits: limits})
 	srv := httptest.NewServer(h)
 	t.Cleanup(srv.Close)
 	jar, _ := cookiejar.New(nil)
@@ -465,4 +466,41 @@ func errMessage(t *testing.T, r resp) string {
 		t.Fatalf("not an error body: %s", r.body)
 	}
 	return b.Error.Message
+}
+
+func TestSecurityPasswordForm(t *testing.T) {
+	e := newEnv(t, nil)
+	path := "/api/v1/auth/password/change"
+	body := map[string]string{"currentPassword": "password1", "newPassword": "my-new-password", "confirmPassword": "my-new-password"}
+	if r := e.post(t, path, body); r.StatusCode != 401 {
+		t.Fatalf("anonymous change: %d", r.StatusCode)
+	}
+	if r := e.post(t, "/api/v1/auth/register", registerBody("owner@example.com")); r.StatusCode != 201 {
+		t.Fatal(string(r.body))
+	}
+	old := e.cookie("session_token", "/api/v1/auth/me")
+	body["confirmPassword"] = "mismatch"
+	if r := e.post(t, path, body); r.StatusCode != 400 && r.StatusCode != 422 {
+		t.Fatalf("mismatch: %d", r.StatusCode)
+	}
+	body["confirmPassword"] = body["newPassword"]
+	if r := e.post(t, path, body); r.StatusCode != 200 {
+		t.Fatalf("change: %d %s", r.StatusCode, r.body)
+	}
+	if r := e.get(t, "/api/v1/auth/me"); r.StatusCode != 200 || !strings.Contains(string(r.body), "passwordChangedAt") {
+		t.Fatal("fresh session missing change date")
+	}
+	if r := e.post(t, "/api/v1/auth/refresh", nil); r.StatusCode != 200 {
+		t.Fatal("fresh session failed to refresh")
+	}
+	req, _ := http.NewRequest("GET", e.srv.URL+"/api/v1/auth/me", nil)
+	req.AddCookie(old)
+	r, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer r.Body.Close()
+	if r.StatusCode != 401 {
+		t.Fatal("previous cookie still authenticates")
+	}
 }

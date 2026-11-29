@@ -6,10 +6,12 @@ import "time"
 // stored in the "password_resets" collection. There is at most one per user.
 // Only an HMAC of the code is stored, never the code itself.
 type PasswordReset struct {
-	ID        string    `bson:"_id"`
-	UserID    string    `bson:"userId"`
-	CodeHash  string    `bson:"codeHash"`
-	Attempts  int       `bson:"attempts"` // guesses made against this challenge
-	ExpiresAt time.Time `bson:"expiresAt"`
-	CreatedAt time.Time `bson:"createdAt"`
+	Email             string    `bson:"email,omitempty"`
+	CredentialVersion string    `bson:"credentialVersion,omitempty" json:"-"`
+	ID                string    `bson:"_id"`
+	UserID            string    `bson:"userId"`
+	CodeHash          string    `bson:"codeHash"`
+	Attempts          int       `bson:"attempts"` // guesses made against this challenge
+	ExpiresAt         time.Time `bson:"expiresAt"`
+	CreatedAt         time.Time `bson:"createdAt"`
 }

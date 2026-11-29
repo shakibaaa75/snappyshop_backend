@@ -148,6 +148,9 @@ func New(d Deps) http.Handler {
 		return ""
 	}))
 	r.Use(middleware.Recoverer(log))
+	// Who is calling (browser, OS, IP, approximate location, device cookie),
+	// for the session record a sign-in creates. Reads headers only.
+	r.Use(middleware.ClientContext(cfg.TrustProxy))
 	// Gzip for JSON answers: the storefront and marketplace lists are 100 KB to
 	// 2 MB of JSON, which compresses about ten times. Only when the client sends
 	// Accept-Encoding: gzip.
@@ -223,7 +226,7 @@ func New(d Deps) http.Handler {
 	cat := &handler.CategoryHandler{Svc: d.Categories, StoreDesign: d.StoreDesign, Log: log}
 	order := &handler.OrderHandler{Svc: d.Orders, Analytics: d.Analytics, TrustProxy: cfg.TrustProxy, Log: log, Cache: d.Cache}
 	stats := &handler.StatsHandler{Svc: d.Orders, Log: log}
-	reset := &handler.PasswordResetHandler{Svc: d.PasswordReset, Log: log, Limiter: d.ResetLimiter, Guard: d.RateGuard, TrustProxy: cfg.TrustProxy}
+	reset := &handler.PasswordResetHandler{Auth: auth, Svc: d.PasswordReset, Log: log, Limiter: d.ResetLimiter, Guard: d.RateGuard, TrustProxy: cfg.TrustProxy}
 
 	// Platform-wide category tree (Fashion -> Hoodie ...), stored in MongoDB
 	// and seeded on first run. The Catalog (second value) is used by the admin
@@ -387,11 +390,21 @@ func New(d Deps) http.Handler {
 			a.With(refreshLimit).Post("/refresh", auth.Refresh)
 			a.Post("/logout", auth.Logout)
 			a.With(middleware.Authenticate(d.Auth, log)).Get("/me", auth.Me)
+
+			// Devices & sessions: list signed-in devices, sign one out, or
+			// sign out of every other device. Any role.
+			sessionsLimit := authLimit("sessions", LimitSpec{Every: 2 * time.Second, Burst: 10})
+			a.With(middleware.Authenticate(d.Auth, log)).Get("/sessions", auth.ListSessions)
+			a.With(sessionsLimit, middleware.Authenticate(d.Auth, log)).Post("/sessions/revoke-others", auth.RevokeOtherSessions)
+			a.With(sessionsLimit, middleware.Authenticate(d.Auth, log)).Delete("/sessions/{id}", auth.RevokeSession)
 			// A signed-in buyer becomes a seller (same account, needs shop name + address).
 			a.With(loginLimit, middleware.Authenticate(d.Auth, log)).Post("/become-seller", auth.BecomeSeller)
 
 			a.With(forgotLimit).Post("/forgot-password", reset.ForgotPassword)
 			a.With(resetLimit).Post("/reset-password", reset.ResetPassword)
+
+			a.With(resetLimit, middleware.Authenticate(d.Auth, log)).Post("/password/create", reset.CreatePassword)
+			a.With(resetLimit, middleware.Authenticate(d.Auth, log)).Post("/password/change", reset.ChangePassword)
 
 			// Google-first accounts add a password (signed in + emailed code).
 			a.With(forgotLimit, middleware.Authenticate(d.Auth, log)).Post("/password/set/request", reset.RequestSetPassword)

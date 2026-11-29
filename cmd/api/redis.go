@@ -24,6 +24,7 @@ type redisRuntime struct {
 	RateGuard *ratelimit.Guard // nil when no Redis is configured for rate limiting
 	Cache     *cache.Cache     // never nil; runs in degraded mode without Redis
 	OTP       *redis.Client    // one-time codes; nil when no Redis URL is set (the feature then refuses to run)
+	Sessions  *redis.Client    // session state + activity throttle; nil = MongoDB only
 	clients   []*redis.Client
 }
 
@@ -100,6 +101,16 @@ func setupRedis(ctx context.Context, cfg *config.Config, log *slog.Logger) (*red
 		rt.OTP = c
 	} else {
 		log.Warn("no Redis URL set (REDIS_URL / OTP_REDIS_URL): seller email and phone changes cannot send verification codes")
+	}
+
+	// Session validation / revocation cache. Eviction is harmless (a miss is
+	// read from MongoDB), so this may share the cache instance.
+	if cfg.RedisSessionURL != "" {
+		c, err := open("sessions", cfg.RedisSessionURL)
+		if err != nil {
+			return nil, err
+		}
+		rt.Sessions = c
 	}
 
 	// Cache.

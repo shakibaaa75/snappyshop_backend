@@ -55,7 +55,7 @@ type UserRepository interface {
 	Create(ctx context.Context, u *models.User) error
 	FindByEmail(ctx context.Context, email string) (*models.User, error)
 	FindByID(ctx context.Context, id string) (*models.User, error)
-	UpdatePassword(ctx context.Context, userID, passwordHash string) error
+	UpdatePassword(ctx context.Context, user *models.User, passwordHash, version string, at time.Time) error
 	// Admin listing / moderation
 	ListByRole(ctx context.Context, filter UserListFilter) ([]*models.User, int64, error)
 	UpdateStatus(ctx context.Context, userID string, status models.Status) error
@@ -68,7 +68,7 @@ type UserRepository interface {
 	// LinkProvider attaches the provider account. It never touches the password
 	// hash, role or status. It is idempotent for the same subject and returns
 	// ErrProviderLinked rather than replacing a different linked account.
-	LinkProvider(ctx context.Context, userID, provider, subject string) error
+	LinkProvider(ctx context.Context, expected *models.User, provider, subject string) error
 
 	// Personal information (seller Settings > Personal information).
 
@@ -107,6 +107,29 @@ type TokenRepository interface {
 	// RevokeAllForUser revokes every active refresh token for a user
 	// (password change, account compromise, admin force-logout).
 	RevokeAllForUser(ctx context.Context, userID string, at time.Time) error
+}
+
+// SessionRepository stores one row per signed-in device (see models.Session).
+type SessionRepository interface {
+	Create(ctx context.Context, s *models.Session) error
+	// FindByID returns ErrNotFound when the session does not exist.
+	FindByID(ctx context.Context, id string) (*models.Session, error)
+	// ListByUser returns the user's sessions, newest activity first, at most
+	// limit rows (revoked and expired ones included; callers filter).
+	ListByUser(ctx context.Context, userID string, limit int) ([]models.Session, error)
+	// Touch moves lastActiveAt forward (never backwards).
+	Touch(ctx context.Context, id string, at time.Time) error
+	// Extend records a refresh: new expiry and activity time.
+	Extend(ctx context.Context, id string, expiresAt, activeAt time.Time) error
+	// SetDevice attaches a device cookie hash to a session that has none
+	// (sessions created before device cookies existed).
+	SetDevice(ctx context.Context, id, deviceIDHash string) error
+	// Revoke ends one active session. userID, when not "", must own it.
+	// Returns false when nothing matched (unknown, foreign or already ended).
+	Revoke(ctx context.Context, id, userID string, at time.Time, reason string) (bool, error)
+	// RevokeAllForUser ends every active session of userID except exceptID
+	// (pass "" to end them all) and returns the IDs it ended.
+	RevokeAllForUser(ctx context.Context, userID, exceptID string, at time.Time, reason string) ([]string, error)
 }
 
 // UpsertDraftParams carries everything needed to save a draft, including an

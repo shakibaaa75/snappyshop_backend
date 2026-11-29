@@ -30,8 +30,9 @@ const (
 )
 
 type PasswordResetHandler struct {
-	Svc *service.PasswordResetService
-	Log *slog.Logger
+	Auth *AuthHandler
+	Svc  *service.PasswordResetService
+	Log  *slog.Logger
 
 	// Limiter is shared between instances (Redis). Nil means only the
 	// per-process limiter in the router applies.
@@ -48,9 +49,10 @@ type forgotPasswordRequest struct {
 }
 
 type resetPasswordRequest struct {
-	Email       string `json:"email"`
-	Code        string `json:"code"`
-	NewPassword string `json:"newPassword"`
+	ConfirmPassword *string `json:"confirmPassword"`
+	Email           string  `json:"email"`
+	Code            string  `json:"code"`
+	NewPassword     string  `json:"newPassword"`
 }
 
 func (h *PasswordResetHandler) fail(w http.ResponseWriter, r *http.Request, err error) {
@@ -143,16 +145,15 @@ func (h *PasswordResetHandler) ResetPassword(w http.ResponseWriter, r *http.Requ
 		h.refuse(w, r, wait, unavail)
 		return
 	}
+	if req.ConfirmPassword != nil && *req.ConfirmPassword != req.NewPassword {
+		h.fail(w, r, apperr.Validation(map[string]string{"confirmPassword": "Passwords do not match"}))
+		return
+	}
 	if err := h.Svc.ConfirmReset(r.Context(), req.Email, req.Code, req.NewPassword); err != nil {
 		h.fail(w, r, err)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
-}
-
-type setPasswordRequest struct {
-	Code        string `json:"code"`
-	NewPassword string `json:"newPassword"`
 }
 
 // RequestSetPassword (POST /auth/password/set/request, signed in) emails a
@@ -175,27 +176,64 @@ func (h *PasswordResetHandler) RequestSetPassword(w http.ResponseWriter, r *http
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// SetPassword (POST /auth/password/set, signed in) adds a password to an
-// account that has none, after the emailed code is confirmed. Google / Apple
-// sign-in keeps working, and so does the current session.
-func (h *PasswordResetHandler) SetPassword(w http.ResponseWriter, r *http.Request) {
+// savePassword handles both settings forms under the same authentication and guess limits.
+func (h *PasswordResetHandler) savePassword(w http.ResponseWriter, r *http.Request, first, legacy bool) {
 	claims, ok := middleware.ClaimsFrom(r.Context())
 	if !ok {
 		h.fail(w, r, apperr.Unauthenticated("Authentication required"))
 		return
 	}
-	var req setPasswordRequest
+	var req struct {
+		CurrentPassword string  `json:"currentPassword"`
+		NewPassword     string  `json:"newPassword"`
+		ConfirmPassword *string `json:"confirmPassword"`
+		Code            string  `json:"code"`
+	}
 	if err := httpx.DecodeJSON(w, r, &req, httpx.MaxBodyBytes); err != nil {
 		h.fail(w, r, err)
 		return
 	}
-	if allowed, wait, unavail := h.allow(r, "setpw-confirm", claims.UserID, confirmIPLimit, confirmIPWindow, confirmEmailLimit, confirmEmailWindow); !allowed {
-		h.refuse(w, r, wait, unavail)
+	if allowed, wait, unavailable := h.allow(r, "settings-password", claims.UserID, confirmIPLimit, confirmIPWindow, confirmEmailLimit, confirmEmailWindow); !allowed {
+		h.refuse(w, r, wait, unavailable)
 		return
 	}
-	if err := h.Svc.SetInitialPassword(r.Context(), claims.UserID, req.Code, req.NewPassword); err != nil {
+	if (req.ConfirmPassword == nil && !legacy) || (req.ConfirmPassword != nil && *req.ConfirmPassword != req.NewPassword) {
+		h.fail(w, r, apperr.Validation(map[string]string{"confirmPassword": "Passwords do not match"}))
+		return
+	}
+	u, err := h.Svc.ActiveUser(r.Context(), claims.UserID)
+	if err != nil {
 		h.fail(w, r, err)
 		return
 	}
-	w.WriteHeader(http.StatusNoContent)
+	if first {
+		err = h.Svc.SetPasswordWithCode(r.Context(), u, req.Code, req.NewPassword)
+	} else {
+		err = h.Svc.ChangePassword(r.Context(), u, req.CurrentPassword, req.NewPassword)
+	}
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	pair, err := h.Auth.Svc.StartPasswordSession(r.Context(), u)
+	if err != nil {
+		h.fail(w, r, apperr.Unauthenticated("Password saved. Sign in with your new password."))
+		return
+	}
+	h.Auth.setAuthCookies(w, pair)
+	if legacy {
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, map[string]any{"passwordChangedAt": u.PasswordChangedAt})
+}
+func (h *PasswordResetHandler) SetPassword(w http.ResponseWriter, r *http.Request) {
+	h.savePassword(w, r, true, true)
+}
+func (h *PasswordResetHandler) ChangePassword(w http.ResponseWriter, r *http.Request) {
+	h.savePassword(w, r, false, false)
+}
+
+func (h *PasswordResetHandler) CreatePassword(w http.ResponseWriter, r *http.Request) {
+	h.savePassword(w, r, true, false)
 }

@@ -83,3 +83,69 @@ func TestGoogleFirstUserCanSetPasswordAndUseBoth(t *testing.T) {
 		t.Fatalf("original password must still work: %v", err)
 	}
 }
+
+func TestPasswordChangeAndRecoveryRevokeSessions(t *testing.T) {
+	ctx := context.Background()
+	f := newFixture(t)
+	u, old, err := f.svc.Register(ctx, regInput("seller@example.com"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := &resetMail{}
+	s := NewPasswordResetService(f.users, memrepo.NewPasswordResets(), f.svc.hasher, m, f.svc.cfg.JWTSecret)
+	s.newCode = func() (string, error) { return "111111", nil }
+	if err = s.RequestReset(ctx, u.Email); err != nil {
+		t.Fatal(err)
+	}
+	if err = s.ChangePassword(ctx, u, "incorrect", "different-password"); err == nil {
+		t.Fatal("accepted incorrect password")
+	}
+	stale := *u
+	if err = s.ChangePassword(ctx, u, "password1", "different-password"); err != nil {
+		t.Fatal(err)
+	}
+	if err = s.ChangePassword(ctx, &stale, "password1", "concurrent-password"); err == nil {
+		t.Fatal("stale change succeeded")
+	}
+	if err = s.ConfirmReset(ctx, u.Email, "111111", "recovered-password"); err == nil {
+		t.Fatal("accepted a pre-change reset code")
+	}
+
+	if _, err = f.svc.AuthenticateAccess(old.Access); err == nil {
+		t.Fatal("old access accepted")
+	}
+	if _, _, err = f.svc.Refresh(ctx, old.Refresh); err == nil {
+		t.Fatal("old refresh accepted")
+	}
+
+	fresh, err := f.svc.StartPasswordSession(ctx, u)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = f.svc.AuthenticateAccess(fresh.Access); err != nil {
+		t.Fatal(err)
+	}
+	if err = s.RequestReset(ctx, u.Email); err != nil {
+		t.Fatal(err)
+	}
+	if err = s.ConfirmReset(ctx, u.Email, "111111", "recovered-password"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = f.svc.AuthenticateAccess(fresh.Access); err == nil {
+		t.Fatal("pre-recovery access accepted")
+	}
+	if _, _, err = f.svc.Refresh(ctx, fresh.Refresh); err == nil {
+		t.Fatal("pre-recovery refresh accepted")
+	}
+	if _, _, err = f.svc.Login(ctx, validation.LoginInput{Email: u.Email, Password: "different-password"}); err == nil {
+		t.Fatal("old password accepted")
+	}
+	got, _, err := f.svc.Login(ctx, validation.LoginInput{Email: u.Email, Password: "recovered-password"})
+	if err != nil || got.ID != u.ID || got.PasswordChangedAt == nil {
+		t.Fatal("recovered login failed", err)
+	}
+	calls, _, messages := m.snapshot()
+	if calls != 4 || messages[1] != messages[3] {
+		t.Fatal("expected confirmation for change and recovery")
+	}
+}

@@ -199,7 +199,7 @@ func TestSocialLoginNeverReplacesLinkedGoogle(t *testing.T) {
 	ctx := context.Background()
 	svc, users := newSocialSvc(t)
 	orig := seedPasswordUser(t, svc, "a@example.com", models.RoleBuyer)
-	_ = users.LinkProvider(ctx, orig.ID, models.ProviderGoogle, "g-old")
+	_ = users.LinkProvider(ctx, orig, models.ProviderGoogle, "g-old")
 
 	_, _, err := svc.LoginWithSocial(ctx, googleProfile("g-new", "a@example.com", true))
 	if errCode(t, err) != CodeSocialAlreadyLinked {
@@ -224,18 +224,18 @@ func TestLinkSocialRejectsForgedOrStaleLink(t *testing.T) {
 	}
 }
 
-func TestSocialLoginDropsPasswordOfUnverifiedAccount(t *testing.T) {
+func TestUnverifiedLegacyAccountRequiresLinkProof(t *testing.T) {
 	ctx := context.Background()
 	svc, users := newSocialSvc(t)
-	_ = users.Create(ctx, &models.User{ID: "u1", Email: "a@example.com", EmailVerified: false,
-		PasswordHash: "attacker-password", Role: models.RoleBuyer, Status: models.StatusActive})
-
-	if _, _, err := svc.LoginWithSocial(ctx, googleProfile("g-3", "a@example.com", true)); err != nil {
+	u := &models.User{ID: "legacy", Email: "a@example.com", PasswordHash: "original", Role: models.RoleSeller, Status: models.StatusActive}
+	if err := users.Create(ctx, u); err != nil {
 		t.Fatal(err)
 	}
-	got, _ := users.FindByID(ctx, "u1")
-	if got.PasswordHash != "" || !got.EmailVerified {
-		t.Fatalf("old password must be removed: %+v", got)
+	_, _, err := svc.LoginWithSocial(ctx, googleProfile("g-3", u.Email, true))
+	asLinkRequired(t, err)
+	got, err := users.FindByID(ctx, u.ID)
+	if err != nil || got.GoogleID != "" || got.EmailVerified || got.PasswordHash != u.PasswordHash {
+		t.Fatal("email match modified legacy account")
 	}
 }
 

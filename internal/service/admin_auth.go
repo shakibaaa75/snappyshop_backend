@@ -177,7 +177,7 @@ func (s *AdminAuthService) VerifyOTP(ctx context.Context, email, code string) (*
 	if err != nil {
 		return nil, nil, err
 	}
-	pair, err := s.auth.issueTokens(ctx, u, models.NewID(), models.NewID())
+	pair, err := s.auth.startSession(ctx, u)
 	if err != nil {
 		return nil, nil, err
 	}

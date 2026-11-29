@@ -18,11 +18,12 @@ import (
 
 // UserDTO matches the frontend `User` type (plus an optional name).
 type UserDTO struct {
-	ID        string `json:"id"`
-	Name      string `json:"name"`
-	Email     string `json:"email"`
-	Role      string `json:"role"`
-	StoreSlug string `json:"storeSlug,omitempty"`
+	PasswordChangedAt *time.Time `json:"passwordChangedAt,omitempty"`
+	ID                string     `json:"id"`
+	Name              string     `json:"name"`
+	Email             string     `json:"email"`
+	Role              string     `json:"role"`
+	StoreSlug         string     `json:"storeSlug,omitempty"`
 	// The owner's personal profile picture (Settings > Personal information), "" = none.
 	AvatarURL string `json:"avatarUrl,omitempty"`
 	CreatedAt string `json:"createdAt"`
@@ -90,6 +91,9 @@ type loginRequest struct {
 func (h *AuthHandler) setAuthCookies(w http.ResponseWriter, p *service.TokenPair) {
 	h.Cookies.SetSession(w, p.Access, h.Svc.AccessTTL())
 	h.Cookies.SetRefresh(w, p.Refresh, h.Svc.RefreshTTL())
+	if p.DeviceID != "" {
+		h.Cookies.SetDevice(w, p.DeviceID)
+	}
 }
 
 func (h *AuthHandler) fail(w http.ResponseWriter, r *http.Request, err error) {
@@ -173,12 +177,17 @@ func (h *AuthHandler) Refresh(w http.ResponseWriter, r *http.Request) {
 	httpx.WriteJSON(w, http.StatusOK, userResponse{User: toUserDTO(u, slug)})
 }
 
+// Logout ends this device's session. It uses the refresh cookie and, when
+// that is missing, the session named in the access cookie.
 func (h *AuthHandler) Logout(w http.ResponseWriter, r *http.Request) {
-	raw := ""
+	raw, access := "", ""
 	if c, err := r.Cookie(httpx.RefreshCookie); err == nil {
 		raw = c.Value
 	}
-	if err := h.Svc.Logout(r.Context(), raw); err != nil {
+	if c, err := r.Cookie(httpx.SessionCookie); err == nil {
+		access = c.Value
+	}
+	if err := h.Svc.LogoutDevice(r.Context(), raw, access); err != nil {
 		h.fail(w, r, err)
 		return
 	}
@@ -199,7 +208,9 @@ func (h *AuthHandler) Me(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	slug := h.lookupStoreSlug(r.Context(), u)
-	httpx.WriteJSON(w, http.StatusOK, userResponse{User: toUserDTO(u, slug)})
+	dto := toUserDTO(u, slug)
+	dto.PasswordChangedAt = u.PasswordChangedAt
+	httpx.WriteJSON(w, http.StatusOK, userResponse{User: dto})
 }
 
 type becomeSellerRequest struct {

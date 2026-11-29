@@ -31,6 +31,9 @@ type AdminService struct {
 
 	mu                 sync.RWMutex
 	onVisibilityChange func(sellerID string)
+
+	// revokeSessions ends every session of a user; nil = refresh tokens only.
+	revokeSessions func(ctx context.Context, userID string) error
 }
 
 func NewAdminService(
@@ -51,6 +54,25 @@ func NewAdminService(
 		notes: notes, verifications: verifications, overrides: overrides,
 		reports: reports, promotions: promotions, slugHistory: slugHistory,
 		stats: stats, now: time.Now,
+	}
+}
+
+// SetSessionRevoker makes admin force-logouts (suspend, ban, role change) end
+// the user's sessions too, so their devices lose access at once and the
+// user's Devices page stays accurate. Without it only refresh tokens are
+// revoked (as before).
+func (s *AdminService) SetSessionRevoker(fn func(ctx context.Context, userID string) error) {
+	s.revokeSessions = fn
+}
+
+// forceLogout signs userID out everywhere.
+func (s *AdminService) forceLogout(ctx context.Context, userID string) {
+	if s.revokeSessions != nil {
+		_ = s.revokeSessions(ctx, userID)
+		return
+	}
+	if s.tokens != nil {
+		_ = s.tokens.RevokeAllForUser(ctx, userID, s.now().UTC())
 	}
 }
 
@@ -183,9 +205,7 @@ func (s *AdminService) RestrictSeller(ctx context.Context, sellerID string, in R
 	if err := s.users.UpdateStatus(ctx, sellerID, newStatus); err != nil {
 		return err
 	}
-	if s.tokens != nil {
-		_ = s.tokens.RevokeAllForUser(ctx, sellerID, now)
-	}
+	s.forceLogout(ctx, sellerID)
 	s.visibilityChanged(sellerID)
 	s.recordLog(ctx, in.AdminID, "seller."+kind, "seller", sellerID, reason, string(prevStatus), string(newStatus), in.IP)
 	return nil
@@ -498,9 +518,7 @@ func (s *AdminService) RestrictCustomer(ctx context.Context, customerID, kind, r
 		if err := s.users.UpdateRole(ctx, customerID, models.RoleSeller); err != nil {
 			return err
 		}
-		if s.tokens != nil {
-			_ = s.tokens.RevokeAllForUser(ctx, customerID, s.now().UTC())
-		}
+		s.forceLogout(ctx, customerID)
 		s.recordLog(ctx, adminID, "customer.make_seller", "customer", customerID, reason,
 			string(models.RoleBuyer), string(models.RoleSeller), ip)
 		return nil
@@ -522,8 +540,8 @@ func (s *AdminService) RestrictCustomer(ctx context.Context, customerID, kind, r
 	if err := s.users.UpdateStatus(ctx, customerID, status); err != nil {
 		return err
 	}
-	if status != models.StatusActive && s.tokens != nil {
-		_ = s.tokens.RevokeAllForUser(ctx, customerID, s.now().UTC())
+	if status != models.StatusActive {
+		s.forceLogout(ctx, customerID)
 	}
 	s.recordLog(ctx, adminID, "customer."+kind, "customer", customerID, reason, string(prev), string(status), ip)
 	return nil

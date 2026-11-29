@@ -62,6 +62,9 @@ func (h *AdminAuthHandler) VerifyOTP(w http.ResponseWriter, r *http.Request) {
 	}
 	h.Cookies.SetSession(w, pair.Access, accessTTL)
 	h.Cookies.SetRefresh(w, pair.Refresh, refreshTTL)
+	if pair.DeviceID != "" {
+		h.Cookies.SetDevice(w, pair.DeviceID)
+	}
 	if gate, ttl, err := h.Svc.IssueGateToken(); err == nil {
 		h.Cookies.SetAdminGate(w, gate, ttl)
 	}

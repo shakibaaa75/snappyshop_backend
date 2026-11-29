@@ -25,17 +25,19 @@ const (
 
 // User is stored in the "users" collection.
 type User struct {
-	ID            string    `bson:"_id" json:"-"`
-	Name          string    `bson:"name" json:"-"`
-	Email         string    `bson:"email" json:"-"` // always lowercase, trimmed
-	EmailVerified bool      `bson:"emailVerified" json:"-"`
-	PasswordHash  string    `bson:"passwordHash" json:"-"` // empty for accounts that only use Google / Apple
-	GoogleID      string    `bson:"googleId,omitempty" json:"-"`
-	AppleID       string    `bson:"appleId,omitempty" json:"-"`
-	Role          Role      `bson:"role" json:"-"`
-	Status        Status    `bson:"status" json:"-"`
-	CreatedAt     time.Time `bson:"createdAt" json:"-"`
-	UpdatedAt     time.Time `bson:"updatedAt" json:"-"`
+	PasswordChangedAt *time.Time `bson:"passwordChangedAt,omitempty" json:"-"`
+	CredentialVersion string     `bson:"credentialVersion,omitempty" json:"-"`
+	ID                string     `bson:"_id" json:"-"`
+	Name              string     `bson:"name" json:"-"`
+	Email             string     `bson:"email" json:"-"` // always lowercase, trimmed
+	EmailVerified     bool       `bson:"emailVerified" json:"-"`
+	PasswordHash      string     `bson:"passwordHash" json:"-"` // empty for accounts that only use Google / Apple
+	GoogleID          string     `bson:"googleId,omitempty" json:"-"`
+	AppleID           string     `bson:"appleId,omitempty" json:"-"`
+	Role              Role       `bson:"role" json:"-"`
+	Status            Status     `bson:"status" json:"-"`
+	CreatedAt         time.Time  `bson:"createdAt" json:"-"`
+	UpdatedAt         time.Time  `bson:"updatedAt" json:"-"`
 
 	// Personal contact details, kept apart from anything shown on a public
 	// storefront (store contact numbers, WhatsApp, ...). Phone is stored as
@@ -79,14 +81,15 @@ func (u *User) SetProviderID(provider, id string) {
 // RefreshToken is stored in the "refresh_tokens" collection. Only a SHA-256
 // hash of the token is stored, never the token itself.
 type RefreshToken struct {
-	ID         string     `bson:"_id"`
-	UserID     string     `bson:"userId"`
-	TokenHash  string     `bson:"tokenHash"`
-	FamilyID   string     `bson:"familyId"`
-	ExpiresAt  time.Time  `bson:"expiresAt"`
-	RevokedAt  *time.Time `bson:"revokedAt,omitempty"`
-	ReplacedBy string     `bson:"replacedBy,omitempty"`
-	CreatedAt  time.Time  `bson:"createdAt"`
+	CredentialVersion string     `bson:"credentialVersion,omitempty" json:"-"`
+	ID                string     `bson:"_id"`
+	UserID            string     `bson:"userId"`
+	TokenHash         string     `bson:"tokenHash"`
+	FamilyID          string     `bson:"familyId"`
+	ExpiresAt         time.Time  `bson:"expiresAt"`
+	RevokedAt         *time.Time `bson:"revokedAt,omitempty"`
+	ReplacedBy        string     `bson:"replacedBy,omitempty"`
+	CreatedAt         time.Time  `bson:"createdAt"`
 }
 
 // NewID returns a random 128-bit identifier as 32 hex characters.

@@ -43,7 +43,6 @@ var resetEmailBackoff = []time.Duration{2 * time.Second, 10 * time.Second, 30 * 
 type PasswordResetService struct {
 	users   repository.UserRepository
 	resets  repository.PasswordResetRepository
-	tokens  repository.TokenRepository
 	hasher  *password.Hasher
 	mail    mailer.Mailer
 	key     []byte // HMAC key for code hashes, derived from the JWT secret
@@ -95,12 +94,6 @@ func (s *PasswordResetService) SetQueue(q ResetJobQueue, log *slog.Logger) {
 // is not configured so you can still finish a reset locally.
 func (s *PasswordResetService) LogCodesTo(l *slog.Logger) { s.devLog = l }
 
-// SetTokenRepo enables session revocation after a successful password reset.
-// Optional for backward-compatible construction; recommended in production.
-func (s *PasswordResetService) SetTokenRepo(tokens repository.TokenRepository) {
-	s.tokens = tokens
-}
-
 func (s *PasswordResetService) RequestReset(ctx context.Context, email string) error {
 	email = validation.NormalizeEmail(email)
 	if email == "" {
@@ -124,16 +117,20 @@ func (s *PasswordResetService) RequestReset(ctx context.Context, email string) e
 
 	// A new request replaces any earlier challenge, and with it the attempt
 	// counter, so each emailed code gets its own five guesses.
-	_ = s.resets.DeleteByUserID(ctx, u.ID)
+	if err := s.resets.DeleteByUserID(ctx, u.ID); err != nil {
+		return err
+	}
 
 	now := s.now().UTC()
 	id := models.NewID()
 	pr := &models.PasswordReset{
-		ID:        id,
-		UserID:    u.ID,
-		CodeHash:  s.hashCode(u.ID, id, code),
-		ExpiresAt: now.Add(resetCodeTTL),
-		CreatedAt: now,
+		Email:             u.Email,
+		CredentialVersion: u.CredentialVersion,
+		ID:                id,
+		UserID:            u.ID,
+		CodeHash:          s.hashCode(u.ID, id, code),
+		ExpiresAt:         now.Add(resetCodeTTL),
+		CreatedAt:         now,
 	}
 	if err := s.resets.Create(ctx, pr); err != nil {
 		return err
@@ -212,10 +209,8 @@ func (s *PasswordResetService) ConfirmReset(ctx context.Context, email, code, ne
 
 	// Check the password first. If it came after the code check, a "password
 	// too short" reply would tell a guesser that the code was right.
-	if n := len([]rune(newPassword)); n < 8 {
-		return apperr.Validation(map[string]string{"password": "Password must be at least 8 characters"})
-	} else if len(newPassword) > 128 {
-		return apperr.Validation(map[string]string{"password": "Password must be at most 128 characters"})
+	if err := validateNewPassword(newPassword); err != nil {
+		return err
 	}
 
 	// A malformed code can never match, so refuse it without using an attempt.
@@ -231,24 +226,13 @@ func (s *PasswordResetService) ConfirmReset(ctx context.Context, email, code, ne
 		return err
 	}
 
+	if u.Status != models.StatusActive {
+		return invalidResetCode()
+	}
 	if err := s.redeemCode(ctx, u, code); err != nil {
 		return err
 	}
-	hash, err := s.hasher.Hash(newPassword)
-	if err != nil {
-		return err
-	}
-
-	if err := s.users.UpdatePassword(ctx, u.ID, hash); err != nil {
-		return err
-	}
-
-	// Invalidate every existing session so a stolen refresh cookie cannot
-	// keep access after the password change.
-	if s.tokens != nil {
-		_ = s.tokens.RevokeAllForUser(ctx, u.ID, s.now().UTC())
-	}
-	return nil
+	return s.commitPassword(ctx, u, newPassword)
 }
 
 // CodePasswordAlreadySet is returned when someone tries to add a first
@@ -260,8 +244,8 @@ func passwordAlreadySet() error {
 		"This account already has a password. Use \"Forgot password\" to change it.")
 }
 
-// activeUser loads the signed-in user and refuses suspended accounts.
-func (s *PasswordResetService) activeUser(ctx context.Context, userID string) (*models.User, error) {
+// ActiveUser loads the signed-in user and refuses suspended accounts.
+func (s *PasswordResetService) ActiveUser(ctx context.Context, userID string) (*models.User, error) {
 	u, err := s.users.FindByID(ctx, userID)
 	if err != nil {
 		if errors.Is(err, repository.ErrNotFound) {
@@ -280,7 +264,7 @@ func (s *PasswordResetService) activeUser(ctx context.Context, userID string) (*
 // password to an account that signed up with Google / Apple, so a stolen
 // session alone cannot add a password nobody else knows about.
 func (s *PasswordResetService) RequestSetPassword(ctx context.Context, userID string) error {
-	u, err := s.activeUser(ctx, userID)
+	u, err := s.ActiveUser(ctx, userID)
 	if err != nil {
 		return err
 	}
@@ -293,32 +277,97 @@ func (s *PasswordResetService) RequestSetPassword(ctx context.Context, userID st
 // SetInitialPassword gives a password-less account (Google / Apple sign-up) a
 // password, after checking the emailed code. It refuses accounts that already
 // have a password, so it can never overwrite one. Linked Google / Apple IDs,
-// the role and all data stay as they are, and the current session stays valid.
+// the role and all data stay as they are, and the settings handler issues a fresh session.
 func (s *PasswordResetService) SetInitialPassword(ctx context.Context, userID, code, newPassword string) error {
-	if n := len([]rune(newPassword)); n < 8 {
-		return apperr.Validation(map[string]string{"password": "Password must be at least 8 characters"})
-	} else if len(newPassword) > 128 {
-		return apperr.Validation(map[string]string{"password": "Password must be at most 128 characters"})
+	if err := validateNewPassword(newPassword); err != nil {
+		return err
 	}
 	code = strings.TrimSpace(code)
 	if !isSixDigits(code) {
 		return invalidResetCode()
 	}
-	u, err := s.activeUser(ctx, userID)
+	u, err := s.ActiveUser(ctx, userID)
 	if err != nil {
+		return err
+	}
+	return s.SetPasswordWithCode(ctx, u, code, newPassword)
+}
+
+func (s *PasswordResetService) SetPasswordWithCode(ctx context.Context, u *models.User, code, newPassword string) error {
+	if err := validateNewPassword(newPassword); err != nil {
 		return err
 	}
 	if u.PasswordHash != "" {
 		return passwordAlreadySet()
 	}
+	if !isSixDigits(code) {
+		return invalidResetCode()
+	}
 	if err := s.redeemCode(ctx, u, code); err != nil {
 		return err
 	}
-	hash, err := s.hasher.Hash(newPassword)
+	return s.commitPassword(ctx, u, newPassword)
+}
+
+func validateNewPassword(newPassword string) error {
+	if n := len([]rune(newPassword)); n < 8 {
+		return apperr.Validation(map[string]string{"password": "Password must be at least 8 characters"})
+	} else if len(newPassword) > 128 {
+		return apperr.Validation(map[string]string{"password": "Password must be at most 128 bytes"})
+	}
+	return nil
+}
+
+// ChangePassword verifies the current credential before committing its replacement.
+func (s *PasswordResetService) ChangePassword(ctx context.Context, u *models.User, current, next string) error {
+	if err := validateNewPassword(next); err != nil {
+		return err
+	}
+	if current == "" || len(current) > 128 || u.PasswordHash == "" {
+		return apperr.Validation(map[string]string{"currentPassword": "Enter your current password"})
+	}
+	ok, err := s.hasher.Verify(current, u.PasswordHash)
 	if err != nil {
 		return err
 	}
-	return s.users.UpdatePassword(ctx, u.ID, hash)
+	if !ok {
+		return apperr.Validation(map[string]string{"currentPassword": "Current password is incorrect"})
+	}
+	if next == current {
+		return apperr.Validation(map[string]string{"newPassword": "Choose a different password"})
+	}
+	return s.commitPassword(ctx, u, next)
+}
+
+// The version changes atomically with the hash. Old access tokens, refresh
+// tokens and outstanding reset codes immediately stop working across replicas.
+func (s *PasswordResetService) commitPassword(ctx context.Context, u *models.User, next string) error {
+	hash, err := s.hasher.Hash(next)
+	if err != nil {
+		return err
+	}
+	at, version := s.now().UTC(), models.NewID()
+	if err = s.users.UpdatePassword(ctx, u, hash, version, at); errors.Is(err, repository.ErrNotFound) {
+		return apperr.Validation(map[string]string{"password": "Account changed. Sign in and try again."})
+	} else if err != nil {
+		return err
+	}
+	u.PasswordHash, u.CredentialVersion, u.PasswordChangedAt = hash, version, &at
+	if s.mail != nil {
+		send := func(ctx context.Context) error {
+			body := "Your SnappyShop password was updated. If you did not make this change, recover your account immediately and contact support."
+			return s.mail.Send(ctx, u.Email, "Your SnappyShop password was updated", "<p>"+body+"</p>", body)
+		}
+		if s.queue != nil && s.queue.Enqueue(jobs.Job{Name: "password-change-notification", Run: send, MaxAttempts: 4, Backoff: s.retryBackoff, Timeout: 20 * time.Second}) {
+			return nil
+		}
+		mctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 15*time.Second)
+		defer cancel()
+		if err := send(mctx); err != nil {
+			s.log.Warn("password change notification failed", "userId", u.ID)
+		}
+	}
+	return nil
 }
 
 // redeemCode checks the emailed code for this user and burns it. Every failure
@@ -336,8 +385,8 @@ func (s *PasswordResetService) redeemCode(ctx context.Context, u *models.User, c
 	// Defence in depth: repository already filters expiresAt > now, but
 	// always verify here so a buggy query cannot accept stale codes.
 	now := s.now().UTC()
-	if !pr.ExpiresAt.After(now) {
-		_ = s.resets.DeleteByUserID(ctx, u.ID)
+	if (pr.Email != "" && pr.Email != u.Email) || pr.CredentialVersion != u.CredentialVersion || !pr.ExpiresAt.After(now) {
+		_, _ = s.resets.Consume(ctx, pr.ID)
 		return invalidResetCode()
 	}
 
@@ -351,7 +400,7 @@ func (s *PasswordResetService) redeemCode(ctx context.Context, u *models.User, c
 		return err
 	}
 	if n > resetMaxAttempts {
-		_ = s.resets.DeleteByUserID(ctx, u.ID)
+		_, _ = s.resets.Consume(ctx, pr.ID)
 		return invalidResetCode()
 	}
 
@@ -359,7 +408,7 @@ func (s *PasswordResetService) redeemCode(ctx context.Context, u *models.User, c
 	if subtle.ConstantTimeCompare([]byte(pr.CodeHash), []byte(want)) != 1 {
 		if n >= resetMaxAttempts {
 			// Out of guesses: the code is dead, the user must request a new one.
-			_ = s.resets.DeleteByUserID(ctx, u.ID)
+			_, _ = s.resets.Consume(ctx, pr.ID)
 		}
 		return invalidResetCode()
 	}

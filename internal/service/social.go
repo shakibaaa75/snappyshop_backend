@@ -95,7 +95,7 @@ func (s *AuthService) LoginWithSocial(ctx context.Context, p SocialProfile) (*mo
 	if u.Status != models.StatusActive {
 		return nil, nil, apperr.AccountSuspended()
 	}
-	pair, err := s.issueTokens(ctx, u, models.NewID(), models.NewID())
+	pair, err := s.startSession(ctx, u)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -135,34 +135,14 @@ func (s *AuthService) firstSocialLogin(ctx context.Context, p SocialProfile) (*m
 			return nil, socialAlreadyLinked()
 		}
 
-		switch {
-		case p.AuthenticatedUserID != "" && p.AuthenticatedUserID == existing.ID:
-			// This browser is already signed in to the account: that is the
-			// authentication we need. Link below.
-
-		case !existing.EmailVerified:
-			// Registered without proving the email, so whoever holds the
-			// password may be a stranger who typed this address at sign-up.
-			// The provider has just proven the real owner controls the email,
-			// so drop the unproven password and end its sessions. (Accounts
-			// with a verified email, the normal case, never reach this branch
-			// and keep their password.)
-			if err := s.users.UpdatePassword(ctx, existing.ID, ""); err != nil {
-				return nil, err
-			}
-			if err := s.tokens.RevokeAllForUser(ctx, existing.ID, s.now()); err != nil {
-				return nil, err
-			}
-			existing.PasswordHash = ""
-
-		default:
+		if p.AuthenticatedUserID != existing.ID || p.AuthenticatedUserID == "" {
 			return nil, &LinkRequiredError{Link: SocialLink{
 				Provider: p.Provider, Subject: p.Subject, UserID: existing.ID,
 				Email: existing.Email, Name: strings.TrimSpace(p.Name),
 			}}
 		}
 
-		if err := s.users.LinkProvider(ctx, existing.ID, p.Provider, p.Subject); err != nil {
+		if err := s.users.LinkProvider(ctx, existing, p.Provider, p.Subject); err != nil {
 			if errors.Is(err, repository.ErrProviderLinked) {
 				return nil, socialAlreadyLinked()
 			}
@@ -258,7 +238,7 @@ func (s *AuthService) LinkSocial(ctx context.Context, l SocialLink, pw, sessionU
 	if cur := providerIDOf(u, l.Provider); cur != "" && cur != l.Subject {
 		return nil, nil, socialAlreadyLinked()
 	}
-	if err := s.users.LinkProvider(ctx, u.ID, l.Provider, l.Subject); err != nil {
+	if err := s.users.LinkProvider(ctx, u, l.Provider, l.Subject); err != nil {
 		if errors.Is(err, repository.ErrProviderLinked) {
 			return nil, nil, socialAlreadyLinked()
 		}
@@ -267,7 +247,7 @@ func (s *AuthService) LinkSocial(ctx context.Context, l SocialLink, pw, sessionU
 	u.SetProviderID(l.Provider, l.Subject)
 	u.EmailVerified = true
 
-	pair, err := s.issueTokens(ctx, u, models.NewID(), models.NewID())
+	pair, err := s.startSession(ctx, u)
 	if err != nil {
 		return nil, nil, err
 	}

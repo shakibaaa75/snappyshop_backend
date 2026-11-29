@@ -28,10 +28,13 @@ type recordingUsers struct {
 	updated map[string]string
 }
 
-func (r *recordingUsers) UpdatePassword(_ context.Context, userID, hash string) error {
+func (r *recordingUsers) UpdatePassword(ctx context.Context, u *models.User, hash, version string, at time.Time) error {
+	if err := r.Users.UpdatePassword(ctx, u, hash, version, at); err != nil {
+		return err
+	}
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	r.updated[userID] = hash
+	r.updated[u.ID] = hash
 	return nil
 }
 

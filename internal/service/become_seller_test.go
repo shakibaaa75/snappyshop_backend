@@ -13,7 +13,7 @@ func TestBecomeSellerKeepsAccountAndBothLogins(t *testing.T) {
 	ctx := context.Background()
 	svc, users := newSocialSvc(t)
 	b := seedPasswordUser(t, svc, "b@example.com", models.RoleBuyer)
-	_ = users.LinkProvider(ctx, b.ID, models.ProviderGoogle, "g-1")
+	_ = users.LinkProvider(ctx, b, models.ProviderGoogle, "g-1")
 
 	called := false
 	u, err := svc.BecomeSeller(ctx, b.ID, func(context.Context) error { called = true; return nil })

@@ -17,6 +17,7 @@ import (
 const (
 	UsersCollection                = "users"
 	RefreshTokensCollection        = "refresh_tokens"
+	SessionsCollection             = "sessions"
 	StoreDesignsCollection         = "store_designs"
 	StoreSlugHistoryCollection     = "store_slug_history"
 	ProductsCollection             = "products"
@@ -128,6 +129,13 @@ func EnsureIndexes(ctx context.Context, db *mongo.Database, log *slog.Logger) er
 			{Keys: bson.D{{Key: "familyId", Value: 1}}, Options: options.Index().SetName("idx_refresh_tokens_family")},
 			{Keys: bson.D{{Key: "userId", Value: 1}, {Key: "revokedAt", Value: 1}}, Options: options.Index().SetName("idx_refresh_tokens_user_revoked")},
 			{Keys: bson.D{{Key: "expiresAt", Value: 1}}, Options: options.Index().SetName("ttl_refresh_tokens_expires").SetExpireAfterSeconds(0)},
+		}},
+		{SessionsCollection, []mongo.IndexModel{
+			// Devices page and "sign out everywhere".
+			{Keys: bson.D{{Key: "userId", Value: 1}, {Key: "lastActiveAt", Value: -1}}, Options: options.Index().SetName("idx_sessions_user_active")},
+			// Expired sessions are removed 30 days after they end, so a recently
+			// used browser is still recognised (no new-device alert) for a while.
+			{Keys: bson.D{{Key: "expiresAt", Value: 1}}, Options: options.Index().SetName("ttl_sessions_expires").SetExpireAfterSeconds(30 * 24 * 60 * 60)},
 		}},
 		{StoreDesignsCollection, []mongo.IndexModel{
 			{Keys: bson.D{{Key: "sellerId", Value: 1}}, Options: options.Index().SetName("uniq_store_designs_seller").SetUnique(true)},

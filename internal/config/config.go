@@ -31,6 +31,7 @@ type Config struct {
 	RedisRateLimitURL string
 	RedisCacheURL     string
 	RedisOTPURL       string // one-time codes (personal-info changes); defaults to REDIS_URL
+	RedisSessionURL   string // session validation / revocation cache; defaults to REDIS_URL
 	RedisPoolSize     int
 	RedisMinIdle      int
 	RedisDialTimeout  time.Duration
@@ -60,6 +61,11 @@ type Config struct {
 	SMTPUsername string
 	SMTPPassword string
 	SMTPFrom     string
+
+	// Sessions (Devices & sessions page, per-request session checks).
+	SessionActivityInterval time.Duration // min gap between "last active" writes to MongoDB
+	SessionCacheTTL         time.Duration // how long an active session state is cached in Redis
+	SessionAlerts           bool          // email + bell alert for sign-ins from a new device
 
 	// Super Admin gate (optional). When set, /admin requires this login + email OTP.
 	AdminEmail    string
@@ -197,6 +203,7 @@ func (c *Config) loadRedisTuning(get func(key, def string) string, fail func(for
 	c.RedisRateLimitURL = redisURL("RATELIMIT_REDIS_URL")
 	c.RedisCacheURL = redisURL("CACHE_REDIS_URL")
 	c.RedisOTPURL = redisURL("OTP_REDIS_URL")
+	c.RedisSessionURL = redisURL("SESSION_REDIS_URL")
 
 	intVal := func(key string, def, min, max int) int {
 		n, err := strconv.Atoi(get(key, strconv.Itoa(def)))
@@ -252,6 +259,14 @@ func (c *Config) loadRedisTuning(get func(key, def string) string, fail func(for
 		pct = 0.1
 	}
 	c.CacheJitterPct = pct
+
+	// Sessions. A revocation always overwrites the cached state at once, so
+	// SESSION_CACHE_TTL only bounds staleness if Redis drops that write.
+	c.SessionActivityInterval = durVal("SESSION_ACTIVITY_INTERVAL", "5m", 30*time.Second, time.Hour)
+	c.SessionCacheTTL = durVal("SESSION_CACHE_TTL", "5m", 5*time.Second, time.Hour)
+	if c.SessionAlerts, err = parseBool(get("SESSION_NEW_DEVICE_ALERTS", "true")); err != nil {
+		fail("SESSION_NEW_DEVICE_ALERTS must be true or false")
+	}
 }
 
 func parseBool(s string) (bool, error) { return strconv.ParseBool(s) }

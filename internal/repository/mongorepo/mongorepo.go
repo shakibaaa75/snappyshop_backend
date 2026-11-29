@@ -79,18 +79,16 @@ func (r *Users) FindByProvider(ctx context.Context, provider, subject string) (*
 // hash, role and status are never touched. The update only applies while the
 // slot is empty (or already holds this same ID), so a different linked account
 // is never silently replaced.
-func (r *Users) LinkProvider(ctx context.Context, userID, provider, subject string) error {
+func (r *Users) LinkProvider(ctx context.Context, expected *models.User, provider, subject string) error {
 	field := models.ProviderField(provider)
 	if field == "" || subject == "" {
 		return repository.ErrNotFound
 	}
 	ctx, cancel := withTimeout(ctx)
 	defer cancel()
-	res, err := r.col.UpdateOne(ctx,
-		bson.D{
-			{Key: "_id", Value: userID},
-			{Key: field, Value: bson.D{{Key: "$in", Value: bson.A{nil, "", subject}}}},
-		},
+	filter := credentialFilter(expected)
+	filter[field] = bson.M{"$in": bson.A{nil, "", subject}}
+	res, err := r.col.UpdateOne(ctx, filter,
 		bson.D{{Key: "$set", Value: bson.D{
 			{Key: field, Value: subject},
 			{Key: "emailVerified", Value: true},
@@ -105,7 +103,7 @@ func (r *Users) LinkProvider(ctx context.Context, userID, provider, subject stri
 	}
 	if res.MatchedCount == 0 {
 		// Either no such user, or the slot holds a different ID.
-		if _, ferr := r.FindByID(ctx, userID); ferr != nil {
+		if _, ferr := r.FindByID(ctx, expected.ID); ferr != nil {
 			return ferr
 		}
 		return repository.ErrProviderLinked
@@ -113,16 +111,18 @@ func (r *Users) LinkProvider(ctx context.Context, userID, provider, subject stri
 	return nil
 }
 
-func (r *Users) UpdatePassword(ctx context.Context, userID, passwordHash string) error {
+func credentialFilter(expected *models.User) bson.M {
+	filter := bson.M{"_id": expected.ID, "status": models.StatusActive, "email": expected.Email, "credentialVersion": expected.CredentialVersion}
+	if expected.CredentialVersion == "" {
+		filter["credentialVersion"] = bson.M{"$in": bson.A{nil, ""}}
+	}
+	return filter
+}
+
+func (r *Users) UpdatePassword(ctx context.Context, expected *models.User, hash, version string, at time.Time) error {
 	ctx, cancel := withTimeout(ctx)
 	defer cancel()
-	res, err := r.col.UpdateOne(ctx,
-		bson.D{{Key: "_id", Value: userID}},
-		bson.D{{Key: "$set", Value: bson.D{
-			{Key: "passwordHash", Value: passwordHash},
-			{Key: "updatedAt", Value: time.Now().UTC()},
-		}}},
-	)
+	res, err := r.col.UpdateOne(ctx, credentialFilter(expected), bson.M{"$set": bson.M{"passwordHash": hash, "credentialVersion": version, "passwordChangedAt": at, "updatedAt": at}})
 	if err != nil {
 		return err
 	}

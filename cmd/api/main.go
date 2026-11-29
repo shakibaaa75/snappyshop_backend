@@ -31,11 +31,13 @@ import (
 	"shopbd/backend/internal/otp"
 	"shopbd/backend/internal/password"
 	"shopbd/backend/internal/payment/sslcommerz"
+	"shopbd/backend/internal/redisx"
 	"shopbd/backend/internal/repository/mongorepo"
 	"shopbd/backend/internal/revalidate"
 	"shopbd/backend/internal/router"
 	"shopbd/backend/internal/secretbox"
 	"shopbd/backend/internal/service"
+	"shopbd/backend/internal/sessioncache"
 	"shopbd/backend/internal/shipping"
 	"shopbd/backend/internal/sms"
 	"shopbd/backend/internal/storage"
@@ -376,7 +378,6 @@ func run() error {
 		sender,
 		cfg.JWTSecret,
 	)
-	resetSvc.SetTokenRepo(mongorepo.NewTokens(db))
 
 	// Background jobs: password reset lookups and emails run here, off the
 	// request path, so a request takes the same time for every address.
@@ -395,6 +396,22 @@ func run() error {
 		return fmt.Errorf("redis: %w", err)
 	}
 	defer rt.Close()
+
+	// Devices & sessions: one row per signed-in device. Every request checks
+	// its session (so a signed-out device loses access at once); that check
+	// reads a small state from Redis and falls back to MongoDB on a miss or a
+	// Redis problem. "Last active" is written at most once per interval.
+	var sessionCache service.SessionCache
+	if rt.Sessions != nil {
+		sessionCache = sessioncache.New(rt.Sessions, "shopbd:sess:", cfg.RedisOpTimeout, redisx.NewBreaker(3, 5*time.Second))
+	} else {
+		log.Warn("no Redis URL set (REDIS_URL / SESSION_REDIS_URL): session checks read MongoDB on every request")
+	}
+	authSvc.SetSessions(mongorepo.NewSessions(db), sessionCache, service.SessionConfig{
+		ActivityInterval: cfg.SessionActivityInterval,
+		CacheTTL:         cfg.SessionCacheTTL,
+		DisableAlerts:    !cfg.SessionAlerts,
+	}, log)
 
 	// Seller Settings > Personal information: change / verify email and phone.
 	// Needs Redis (codes, attempt and send limits), SMTP (email) and an SMS
@@ -514,6 +531,10 @@ func run() error {
 	// Admin plan assignments write to the same subscription rows the plan
 	// checks read, so they take effect immediately.
 	adminSvc.SetSubscriptions(subscriptionSvc)
+	// Suspending / banning a user ends their sessions on every device.
+	adminSvc.SetSessionRevoker(func(ctx context.Context, userID string) error {
+		return authSvc.RevokeAllSessions(ctx, userID, models.SessionRevokedAdmin)
+	})
 
 	// Free plans are OFFERED by an admin and start when the seller claims
 	// them. The seller gets a bell notification with the admin's reason.

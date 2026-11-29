@@ -40,16 +40,24 @@ type TokenPair struct {
 	AccessExpiresAt  time.Time
 	Refresh          string
 	RefreshExpiresAt time.Time
+	// SessionID is the session these tokens belong to.
+	SessionID string
+	// DeviceID, when not "", is a new device cookie the handler must set
+	// (the browser did not have one yet).
+	DeviceID string
 }
 
 // Claims are the verified contents of an access token.
 type Claims struct {
-	UserID string
-	Role   models.Role
+	UserID    string
+	Role      models.Role
+	SessionID string // "" only for tokens issued before sessions existed
 }
 
 type accessClaims struct {
-	Role string `json:"role"`
+	CredentialVersion string `json:"cv,omitempty"`
+	Role              string `json:"role"`
+	SessionID         string `json:"sid,omitempty"`
 	jwt.RegisteredClaims
 }
 
@@ -64,6 +72,7 @@ type AuthService struct {
 	notifs    repository.NotificationRepository // nil = no welcome notification
 	mail      mailer.Mailer                     // nil = no welcome email
 	siteURL   string                            // public address of the website, for the email button
+	sess      *sessionRuntime                   // nil = session tracking off (unit tests only)
 }
 
 func NewAuthService(users repository.UserRepository, tokens repository.TokenRepository, hasher *password.Hasher, cfg AuthConfig) (*AuthService, error) {
@@ -202,15 +211,16 @@ func (s *AuthService) Register(ctx context.Context, in validation.RegisterInput)
 	}
 	now := s.now()
 	u := &models.User{
-		ID:            models.NewID(),
-		Name:          in.Name,
-		Email:         in.Email,
-		EmailVerified: s.verifier != nil,
-		PasswordHash:  hash,
-		Role:          models.Role(in.Role),
-		Status:        models.StatusActive,
-		CreatedAt:     now,
-		UpdatedAt:     now,
+		ID:                models.NewID(),
+		Name:              in.Name,
+		Email:             in.Email,
+		EmailVerified:     s.verifier != nil,
+		PasswordHash:      hash,
+		PasswordChangedAt: &now,
+		Role:              models.Role(in.Role),
+		Status:            models.StatusActive,
+		CreatedAt:         now,
+		UpdatedAt:         now,
 	}
 	if err := s.users.Create(ctx, u); err != nil {
 		if errors.Is(err, repository.ErrDuplicateEmail) {
@@ -219,7 +229,7 @@ func (s *AuthService) Register(ctx context.Context, in validation.RegisterInput)
 		return nil, nil, err
 	}
 	s.sendWelcome(ctx, u)
-	pair, err := s.issueTokens(ctx, u, models.NewID(), models.NewID())
+	pair, err := s.startSession(ctx, u)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -255,7 +265,7 @@ func (s *AuthService) Login(ctx context.Context, in validation.LoginInput) (*mod
 	if u.Status != models.StatusActive {
 		return nil, nil, apperr.AccountSuspended()
 	}
-	pair, err := s.issueTokens(ctx, u, models.NewID(), models.NewID())
+	pair, err := s.startSession(ctx, u)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -263,7 +273,9 @@ func (s *AuthService) Login(ctx context.Context, in validation.LoginInput) (*mod
 }
 
 // Refresh rotates a refresh token. Presenting a token that was already used
-// is treated as theft: the whole token family is revoked.
+// is treated as theft: the whole token family (= the session) is revoked.
+// The new tokens keep the session ID, and the session's expiry slides
+// forward to the new refresh token's.
 func (s *AuthService) Refresh(ctx context.Context, raw string) (*models.User, *TokenPair, error) {
 	if raw == "" {
 		return nil, nil, apperr.Unauthenticated("Missing refresh token")
@@ -280,6 +292,7 @@ func (s *AuthService) Refresh(ctx context.Context, raw string) (*models.User, *T
 		if err := s.tokens.RevokeFamily(ctx, rt.FamilyID, now); err != nil {
 			return nil, nil, err
 		}
+		s.endFamilySession(ctx, rt, models.SessionRevokedReuse)
 		return nil, nil, apperr.TokenReused()
 	}
 	if !rt.ExpiresAt.After(now) {
@@ -289,13 +302,25 @@ func (s *AuthService) Refresh(ctx context.Context, raw string) (*models.User, *T
 	if err != nil {
 		if errors.Is(err, repository.ErrNotFound) {
 			_ = s.tokens.RevokeFamily(ctx, rt.FamilyID, now)
+			s.endFamilySession(ctx, rt, models.SessionRevokedAccount)
 			return nil, nil, apperr.Unauthenticated("Invalid refresh token")
 		}
 		return nil, nil, err
 	}
 	if u.Status != models.StatusActive {
 		_ = s.tokens.RevokeFamily(ctx, rt.FamilyID, now)
+		s.endFamilySession(ctx, rt, models.SessionRevokedAdmin)
 		return nil, nil, apperr.AccountSuspended()
+	}
+	if rt.CredentialVersion != u.CredentialVersion {
+		s.endFamilySession(ctx, rt, models.SessionRevokedCredential)
+		return nil, nil, apperr.Unauthenticated("Session expired")
+	}
+	deviceCookie := ""
+	if s.sess != nil {
+		if deviceCookie, err = s.refreshSession(ctx, rt, u, now); err != nil {
+			return nil, nil, err
+		}
 	}
 	newID := models.NewID()
 	claimed, err := s.tokens.Revoke(ctx, rt.ID, newID, now)
@@ -305,29 +330,64 @@ func (s *AuthService) Refresh(ctx context.Context, raw string) (*models.User, *T
 	if !claimed {
 		// Someone else already rotated this token between our read and now.
 		_ = s.tokens.RevokeFamily(ctx, rt.FamilyID, now)
+		s.endFamilySession(ctx, rt, models.SessionRevokedReuse)
 		return nil, nil, apperr.TokenReused()
 	}
 	pair, err := s.issueTokens(ctx, u, rt.FamilyID, newID)
 	if err != nil {
 		return nil, nil, err
 	}
+	pair.DeviceID = deviceCookie
+	if s.sess != nil {
+		s.afterRefresh(ctx, rt.FamilyID, u.ID, pair, now)
+	}
 	return u, pair, nil
 }
 
-// Logout revokes the whole token family of the presented refresh token. It is
-// idempotent and never reveals whether the token existed.
+// endFamilySession revokes the session behind a refresh-token family (no-op
+// when session tracking is off or the family has no session row).
+func (s *AuthService) endFamilySession(ctx context.Context, rt *models.RefreshToken, reason string) {
+	if s.sess == nil {
+		return
+	}
+	if _, err := s.endSession(ctx, rt.FamilyID, rt.UserID, reason); err != nil {
+		s.sess.log.Warn("session revoke failed", "sessionId", rt.FamilyID, "reason", reason, "error", err.Error())
+	}
+}
+
+// Logout revokes the whole token family of the presented refresh token and
+// its session. It is idempotent and never reveals whether the token existed.
 func (s *AuthService) Logout(ctx context.Context, raw string) error {
-	if raw == "" {
+	return s.LogoutDevice(ctx, raw, "")
+}
+
+// LogoutDevice is Logout that can also use the access token: when the refresh
+// cookie is missing (or unknown), the session named in the access token is
+// ended instead. An expired access token is fine here; it only ever signs
+// its own session out.
+func (s *AuthService) LogoutDevice(ctx context.Context, refreshRaw, accessRaw string) error {
+	if refreshRaw != "" {
+		rt, err := s.tokens.FindByHash(ctx, hashToken(refreshRaw))
+		switch {
+		case err == nil:
+			if err := s.tokens.RevokeFamily(ctx, rt.FamilyID, s.now()); err != nil {
+				return err
+			}
+			s.endFamilySession(ctx, rt, models.SessionRevokedLogout)
+			return nil
+		case !errors.Is(err, repository.ErrNotFound):
+			return err
+		}
+	}
+	if accessRaw == "" || s.sess == nil {
 		return nil
 	}
-	rt, err := s.tokens.FindByHash(ctx, hashToken(raw))
-	if err != nil {
-		if errors.Is(err, repository.ErrNotFound) {
-			return nil
-		}
-		return err
+	claims, err := s.parseAccess(accessRaw, true)
+	if err != nil || claims.SessionID == "" {
+		return nil
 	}
-	return s.tokens.RevokeFamily(ctx, rt.FamilyID, s.now())
+	_, err = s.endSession(ctx, claims.SessionID, claims.Subject, models.SessionRevokedLogout)
+	return err
 }
 
 // Me returns the current, active user.
@@ -345,21 +405,38 @@ func (s *AuthService) Me(ctx context.Context, userID string) (*models.User, erro
 	return u, nil
 }
 
-// AuthenticateAccess verifies an access token and returns its claims.
-// It also re-loads the user so suspended/banned/restricted accounts are
-// blocked immediately (not only at the next login).
-func (s *AuthService) AuthenticateAccess(token string) (*Claims, error) {
+// parseAccess verifies an access token's signature and fixed claims.
+// allowExpired skips the expiry check (logout only).
+func (s *AuthService) parseAccess(token string, allowExpired bool) (*accessClaims, error) {
 	claims := &accessClaims{}
+	now := s.now
+	if allowExpired {
+		// Pretend it is just after issue time; signature and issuer still count.
+		now = func() time.Time { return time.Unix(0, 0) }
+	}
 	_, err := jwt.ParseWithClaims(token, claims,
 		func(*jwt.Token) (any, error) { return s.cfg.JWTSecret, nil },
 		jwt.WithValidMethods([]string{"HS256"}),
 		jwt.WithIssuer(jwtIssuer),
 		jwt.WithExpirationRequired(),
-		jwt.WithTimeFunc(s.now),
+		jwt.WithTimeFunc(now),
 		jwt.WithLeeway(5*time.Second),
 	)
 	if err != nil || claims.Subject == "" {
 		return nil, apperr.Unauthenticated("Invalid or expired session")
+	}
+	return claims, nil
+}
+
+// AuthenticateAccess verifies an access token and returns its claims.
+// It also re-loads the user so suspended/banned/restricted accounts are
+// blocked immediately (not only at the next login), and checks the session
+// the token belongs to, so a device that was signed out loses access at once
+// even though its access token has not expired yet.
+func (s *AuthService) AuthenticateAccess(token string) (*Claims, error) {
+	claims, err := s.parseAccess(token, false)
+	if err != nil {
+		return nil, err
 	}
 	role := models.Role(claims.Role)
 	switch role {
@@ -367,23 +444,43 @@ func (s *AuthService) AuthenticateAccess(token string) (*Claims, error) {
 	default:
 		return nil, apperr.Unauthenticated("Invalid or expired session")
 	}
+	ctx, cancel := context.WithTimeout(context.Background(), sessionOpTimeout)
+	defer cancel()
+	if s.sess != nil {
+		// Tokens from before sessions existed carry no session: refuse them,
+		// the client refreshes once and gets a token for its (new) session.
+		if claims.SessionID == "" {
+			return nil, apperr.Unauthenticated("Session expired")
+		}
+		if err := s.checkSession(ctx, claims.SessionID, claims.Subject); err != nil {
+			return nil, err
+		}
+	}
 	// Live status check — suspend/ban takes effect on the next request.
-	u, err := s.users.FindByID(context.Background(), claims.Subject)
+	u, err := s.users.FindByID(ctx, claims.Subject)
 	if err != nil {
 		return nil, apperr.Unauthenticated("Invalid or expired session")
 	}
 	if u.Status != models.StatusActive {
 		return nil, apperr.AccountSuspended()
 	}
+	if claims.CredentialVersion != u.CredentialVersion {
+		return nil, apperr.Unauthenticated("Session expired")
+	}
+	if s.sess != nil {
+		s.touch(ctx, claims.SessionID)
+	}
 	// Prefer DB role (e.g. after promoting to ADMIN) over stale JWT claim.
-	return &Claims{UserID: u.ID, Role: u.Role}, nil
+	return &Claims{UserID: u.ID, Role: u.Role, SessionID: claims.SessionID}, nil
 }
 
 func (s *AuthService) issueTokens(ctx context.Context, u *models.User, familyID, refreshID string) (*TokenPair, error) {
 	now := s.now()
 	accessExp := now.Add(s.cfg.AccessTTL)
 	claims := accessClaims{
-		Role: string(u.Role),
+		CredentialVersion: u.CredentialVersion,
+		Role:              string(u.Role),
+		SessionID:         familyID,
 		RegisteredClaims: jwt.RegisteredClaims{
 			Issuer:    jwtIssuer,
 			Subject:   u.ID,
@@ -403,17 +500,34 @@ func (s *AuthService) issueTokens(ctx context.Context, u *models.User, familyID,
 	}
 	refreshExp := now.Add(s.cfg.RefreshTTL)
 	rt := &models.RefreshToken{
-		ID:        refreshID,
-		UserID:    u.ID,
-		TokenHash: hashToken(raw),
-		FamilyID:  familyID,
-		ExpiresAt: refreshExp,
-		CreatedAt: now,
+		CredentialVersion: u.CredentialVersion,
+		ID:                refreshID,
+		UserID:            u.ID,
+		TokenHash:         hashToken(raw),
+		FamilyID:          familyID,
+		ExpiresAt:         refreshExp,
+		CreatedAt:         now,
 	}
 	if err := s.tokens.Create(ctx, rt); err != nil {
 		return nil, err
 	}
-	return &TokenPair{Access: access, AccessExpiresAt: accessExp, Refresh: raw, RefreshExpiresAt: refreshExp}, nil
+	return &TokenPair{Access: access, AccessExpiresAt: accessExp, Refresh: raw, RefreshExpiresAt: refreshExp, SessionID: familyID}, nil
+}
+
+// StartPasswordSession issues fresh cookies for the credential snapshot just
+// committed. Every other session already fails the credential check; they are
+// also marked as ended so the Devices page and the shared cache agree at once.
+func (s *AuthService) StartPasswordSession(ctx context.Context, u *models.User) (*TokenPair, error) {
+	pair, err := s.startSession(ctx, u)
+	if err != nil {
+		return nil, err
+	}
+	if s.sess != nil {
+		if _, err := s.revokeAll(ctx, u.ID, pair.SessionID, models.SessionRevokedCredential); err != nil {
+			s.sess.log.Warn("ending old sessions after password change failed", "userId", u.ID, "error", err.Error())
+		}
+	}
+	return pair, nil
 }
 
 func randomToken(n int) (string, error) {

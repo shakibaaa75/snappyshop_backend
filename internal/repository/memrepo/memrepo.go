@@ -75,12 +75,16 @@ func (r *Users) FindByProvider(_ context.Context, provider, subject string) (*mo
 // LinkProvider attaches a Google / Apple account and marks the email verified.
 // Like the Mongo version it never touches the password and refuses to replace
 // a different linked account or take one that belongs to another user.
-func (r *Users) LinkProvider(_ context.Context, userID, provider, subject string) error {
+func (r *Users) LinkProvider(_ context.Context, expected *models.User, provider, subject string) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	userID := expected.ID
 	u, ok := r.byID[userID]
 	if !ok || models.ProviderField(provider) == "" || subject == "" {
 		return repository.ErrNotFound
+	}
+	if u.Email != expected.Email || u.CredentialVersion != expected.CredentialVersion || u.Status != models.StatusActive {
+		return repository.ErrProviderLinked
 	}
 	cur := func(x *models.User) string {
 		if provider == models.ProviderGoogle {
@@ -189,17 +193,14 @@ func (r *Tokens) ActiveInFamily(familyID string) int {
 	return n
 }
 
-// UpdatePassword stores the new hash, like the Mongo implementation does.
-// An empty hash removes the password (used when a social login takes over an
-// account whose email was never verified).
-func (r *Users) UpdatePassword(_ context.Context, userID, passwordHash string) error {
+func (r *Users) UpdatePassword(_ context.Context, expected *models.User, hash, version string, at time.Time) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	u, ok := r.byID[userID]
-	if !ok {
+	u := r.byID[expected.ID]
+	if u == nil || u.Status != models.StatusActive || u.Email != expected.Email || u.CredentialVersion != expected.CredentialVersion {
 		return repository.ErrNotFound
 	}
-	u.PasswordHash = passwordHash
+	u.PasswordHash, u.CredentialVersion, u.PasswordChangedAt, u.UpdatedAt = hash, version, &at, at
 	return nil
 }
 

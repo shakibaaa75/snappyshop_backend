@@ -53,6 +53,23 @@ func (c CookieSettings) SetRefresh(w http.ResponseWriter, token string, ttl time
 	http.SetCookie(w, ck)
 }
 
+// DeviceCookie is a random first-party ID that lets the API recognise a
+// browser that signed in before (for new-device sign-in alerts). It carries
+// no information about the device and is not an authentication credential,
+// so signing out does not remove it.
+const DeviceCookie = "device_id"
+
+// DeviceCookieMaxAge is the longest lifetime browsers accept (400 days).
+const DeviceCookieMaxAge = 400 * 24 * time.Hour
+
+// SetDevice sets the device cookie, scoped to the API (sign-in happens under
+// both /api/v1/auth and /api/v1/admin/auth). Site pages never receive it.
+func (c CookieSettings) SetDevice(w http.ResponseWriter, id string) {
+	ck := c.base(DeviceCookie, id, APIPrefix)
+	ck.MaxAge = int(DeviceCookieMaxAge.Seconds())
+	http.SetCookie(w, ck)
+}
+
 // SetAdminGate marks that Super Admin 2FA completed successfully.
 func (c CookieSettings) SetAdminGate(w http.ResponseWriter, token string, ttl time.Duration) {
 	ck := c.base(AdminGateCookie, token, "/")
