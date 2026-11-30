@@ -1,0 +1,20 @@
+node_modules
+.next
+.git
+.gitignore
+.DS_Store
+__MACOSX
+*.tsbuildinfo
+npm-debug.log*
+
+# secrets must never be baked into an image
+.env
+.env.*
+!.env.example
+
+# deploy files are not needed inside the image
+Dockerfile
+.dockerignore
+docker-compose.yml
+deploy
+README.md

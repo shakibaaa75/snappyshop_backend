@@ -1,0 +1,527 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+/* `dark:` only applies under a `.dark` ancestor (never set today), so the OS
+   dark-mode setting can no longer turn admin text light on a light page. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* 
+ * Tailwind v4 Theme Configuration
+ * Maps shadcn/ui HSL variables to Tailwind utility classes (e.g., bg-primary, text-accent)
+ */
+@theme inline {
+  /* Fonts */
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+
+  /* Colors */
+  --color-background: hsl(var(--background));
+  --color-foreground: hsl(var(--foreground));
+  --color-card: hsl(var(--card));
+  --color-card-foreground: hsl(var(--card-foreground));
+  --color-popover: hsl(var(--popover));
+  --color-popover-foreground: hsl(var(--popover-foreground));
+  --color-primary: hsl(var(--primary));
+  --color-primary-foreground: hsl(var(--primary-foreground));
+  --color-secondary: hsl(var(--secondary));
+  --color-secondary-foreground: hsl(var(--secondary-foreground));
+  --color-muted: hsl(var(--muted));
+  --color-muted-foreground: hsl(var(--muted-foreground));
+  --color-accent: hsl(var(--accent));
+  --color-accent-foreground: hsl(var(--accent-foreground));
+  --color-destructive: hsl(var(--destructive));
+  --color-destructive-foreground: hsl(var(--destructive-foreground));
+  --color-border: hsl(var(--border));
+  --color-input: hsl(var(--input));
+  --color-ring: hsl(var(--ring));
+
+  /* Border Radius (for shadcn/ui consistency) */
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+/*
+ * ShopBD Design System Variables
+ * Deep Forest Green Primary, Warm Off-White Background, Restrained Emerald Accent
+ */
+:root {
+  --background: 33 31% 93%;          /* #F3EEE8 cream page */
+  --foreground: 153 20% 10%;
+
+  --card: 0 0% 100%;
+  --card-foreground: 153 20% 10%;
+
+  --popover: 0 0% 100%;
+  --popover-foreground: 153 20% 10%;
+
+  --primary: 176 63% 24%;            /* #17645F teal (was 153 43% 18%) */
+  --primary-foreground: 0 0% 100%;
+
+  --secondary: 35 32% 90%;           /* #EDE6DC */
+  --secondary-foreground: 153 20% 10%;
+
+  --muted: 35 32% 90%;               /* #EDE6DC */
+  --muted-foreground: 153 10% 45%;
+
+  --accent: 160 84% 39%;             /* still emerald, see note below */
+  --accent-foreground: 0 0% 100%;
+
+  --destructive: 0 84% 60%;
+  --destructive-foreground: 0 0% 100%;
+
+  --border: 35 31% 86%;              /* #E6DDD0 */
+  --input: 35 31% 86%;
+
+  --ring: 176 63% 24%;               /* teal, matches primary */
+
+  --radius: 0.75rem;
+
+  color-scheme: light;
+}
+
+/* 
+ * Dark Mode Variables 
+ * (Optional but good to have structured for future implementation)
+ */
+.dark {
+  /* Softer dark: charcoal with a faint teal tint (not pure black). */
+  --background: 195 14% 15%;         /* #212a2d */
+  --foreground: 40 20% 94%;
+
+  --card: 195 13% 19%;               /* #292f33 */
+  --card-foreground: 40 20% 94%;
+
+  --popover: 195 13% 19%;
+  --popover-foreground: 40 20% 94%;
+
+  --primary: 5 76% 54%;              /* red accent in dark */
+  --primary-foreground: 0 0% 100%;
+
+  --secondary: 195 11% 24%;
+  --secondary-foreground: 40 20% 94%;
+
+  --muted: 195 11% 24%;
+  --muted-foreground: 195 9% 70%;
+
+  --accent: 5 76% 54%;
+  --accent-foreground: 0 0% 100%;
+
+  --destructive: 0 62% 42%;
+  --destructive-foreground: 0 0% 100%;
+
+  --border: 195 10% 28%;
+  --input: 195 10% 28%;
+  --ring: 5 76% 54%;
+
+  color-scheme: dark;
+}
+
+/* Focus rings: the offset gap must match the dark page, not white. */
+.dark :focus-visible {
+  --tw-ring-offset-color: hsl(var(--background));
+}
+
+/* Base layer styling (standard for shadcn) */
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+    /* Prevent text selection color leaking into the storefront preview */
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Sensible focus ring, matches --ring */
+  :focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+  }
+
+  /* Images never overflow their box inside the preview */
+  img {
+    max-width: 100%;
+    height: auto;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Storefront utilities                                                */
+/* ------------------------------------------------------------------ */
+
+/* Horizontal rails: no scrollbar, but still scrollable */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Prevent iOS rubber-band bounce from the preview frame */
+.preview-scroll {
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* GPU-composited frosted glass so the header/dock don't repaint on scroll */
+.storefront-glass {
+  transform: translateZ(0);
+  will-change: backdrop-filter;
+  backface-visibility: hidden;
+}
+
+/* Long feed sections: skip layout work offscreen without jumping */
+.storefront-section {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 400px;
+}
+
+/* Skeleton shimmer — cheap, GPU-friendly */
+@keyframes shimmer {
+  0% { background-position: -400px 0; }
+  100% { background-position: 400px 0; }
+}
+.shimmer {
+  background-image: linear-gradient(
+    90deg,
+    hsl(var(--muted) / 0.6) 0%,
+    hsl(var(--muted) / 0.9) 40%,
+    hsl(var(--muted) / 0.6) 80%
+  );
+  background-size: 800px 100%;
+  background-repeat: no-repeat;
+  animation: shimmer 1.6s linear infinite;
+}
+
+/* Font loading — put the storefront font on display: swap so text paints */
+.storefront,
+.storefront * {
+  font-display: swap;
+}
+
+/* ------------------------------------------------------------------ */
+/* Lenis                                                              */
+/* ------------------------------------------------------------------ */
+
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+
+/* ------------------------------------------------------------------ */
+/* Reduced motion                                                      */
+/* ------------------------------------------------------------------ */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .shimmer {
+    animation: none;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Mobile safe areas (notch, home indicator)                           */
+/* ------------------------------------------------------------------ */
+
+@supports (padding: max(0px)) {
+  .safe-bottom {
+    padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+  }
+  .safe-top {
+    padding-top: max(0.75rem, env(safe-area-inset-top));
+  }
+}
+
+/* Storefront feels like a native shopping app during client-side navigation. */
+.storefront-tab {
+  animation: storefront-enter 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes storefront-enter {
+  from { opacity: 0.72; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.storefront a,
+.storefront button,
+.storefront [role="button"] {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+
+@media (prefers-reduced-motion: reduce) {
+  .storefront-tab { animation: none; }
+}
+
+/* ------------------------------------------------------------------ */
+/* Storefront design system (shared by every /store/[slug] page)       */
+/* Colors always come from the seller theme (--s-*); these tokens only */
+/* define geometry, elevation and motion so pages stay consistent.     */
+/* ------------------------------------------------------------------ */
+
+.storefront {
+  --sf-max: 1200px;          /* content width */
+  --sf-gutter: 16px;         /* horizontal page padding */
+  --sf-section: 40px;        /* gap between page sections */
+  --sf-radius-sm: 10px;
+  --sf-radius-md: 18px;      /* images, inputs panels */
+  --sf-radius-lg: 24px;      /* cards, summary panels */
+  --sf-control: 48px;        /* input + button height */
+  --sf-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 14px -6px rgba(0, 0, 0, 0.12);
+  --sf-shadow-md: 0 12px 32px -14px rgba(0, 0, 0, 0.28);
+  --sf-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (min-width: 640px) {
+  .storefront { --sf-gutter: 24px; --sf-section: 48px; }
+}
+@media (min-width: 1024px) {
+  .storefront { --sf-gutter: 32px; --sf-section: 64px; }
+}
+
+@layer components {
+/* Page frame: one width, one padding, one vertical rhythm */
+.sf-container {
+  width: 100%;
+  max-width: var(--sf-max);
+  margin-inline: auto;
+  padding-inline: var(--sf-gutter);
+}
+.sf-page {
+  padding-block: 24px var(--sf-section);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sf-section);
+}
+.sf-page-head h1 {
+  font-size: clamp(1.625rem, 1.2rem + 1.6vw, 2.25rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+.sf-page-head p {
+  margin-top: 8px;
+  max-width: 60ch;
+  font-size: 0.9375rem;
+  color: var(--s-muted);
+}
+
+/* Surfaces */
+.sf-panel {
+  background: var(--s-surface);
+  border-radius: var(--sf-radius-lg);
+  padding: 20px;
+}
+@media (min-width: 640px) { .sf-panel { padding: 28px; } }
+.sf-panel-line {
+  background: var(--s-bg);
+  border: 1px solid var(--s-border);
+  border-radius: var(--sf-radius-lg);
+  padding: 20px;
+}
+@media (min-width: 640px) { .sf-panel-line { padding: 28px; } }
+
+/* Buttons */
+.sf-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: var(--sf-control);
+  padding-inline: 24px;
+  border-radius: 999px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  background: var(--s-primary);
+  color: var(--s-on-primary);
+  border: 1px solid transparent;
+  transition: transform 150ms var(--sf-ease), opacity 150ms, background-color 150ms;
+}
+.sf-btn { cursor: pointer; }
+.sf-btn:hover { opacity: 0.92; }
+.sf-btn:active { transform: scale(0.97); }
+.sf-btn:disabled, .sf-btn[aria-disabled="true"] { opacity: 0.5; pointer-events: none; }
+.sf-btn-ghost {
+  background: var(--s-surface);
+  color: var(--s-text);
+  border-color: var(--s-border);
+}
+.sf-btn-ghost:hover { background: color-mix(in srgb, var(--s-surface) 70%, var(--s-text) 6%); opacity: 1; }
+.sf-btn-sm { height: 40px; padding-inline: 18px; font-size: 0.8125rem; }
+
+/* Round icon buttons (heart, bag, header actions) */
+.sf-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+  width: 40px;
+  border-radius: 999px;
+  background: var(--s-bg);
+  color: var(--s-text);
+  box-shadow: var(--sf-shadow-sm);
+  transition: transform 150ms var(--sf-ease), background-color 150ms, color 150ms;
+}
+.sf-icon-btn:hover { transform: translateY(-1px); }
+.sf-icon-btn:active { transform: scale(0.92); }
+.sf-icon-btn-sm { height: 34px; width: 34px; }
+.sf-icon-btn-solid { background: var(--s-primary); color: var(--s-on-primary); box-shadow: none; }
+.sf-icon-btn-on { background: #ef4444; color: #fff; }
+
+/* Chips and badges */
+.sf-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding-inline: 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--s-bg);
+  color: var(--s-text);
+  box-shadow: var(--sf-shadow-sm);
+}
+.sf-chip-dark { background: var(--s-text); color: var(--s-bg); }
+
+/* Form fields */
+.sf-field { display: flex; flex-direction: column; gap: 6px; }
+.sf-label { font-size: 0.8125rem; font-weight: 600; }
+.sf-input {
+  width: 100%;
+  height: var(--sf-control);
+  padding-inline: 16px;
+  border-radius: var(--sf-radius-sm);
+  background: var(--s-bg);
+  color: var(--s-text);
+  border: 1px solid var(--s-border);
+  font-size: 0.9375rem;
+  transition: border-color 150ms, box-shadow 150ms;
+}
+textarea.sf-input { height: auto; min-height: 140px; padding-block: 12px; resize: vertical; }
+.sf-input::placeholder { color: var(--s-muted); }
+.sf-input:focus-visible {
+  outline: none;
+  border-color: var(--s-text);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--s-text) 14%, transparent);
+}
+.sf-input[aria-invalid="true"] { border-color: #dc2626; }
+.sf-error { font-size: 0.8125rem; color: #dc2626; }
+
+/* Motion: tied to user actions, not decoration */
+.sf-card-motion { transition: transform 220ms var(--sf-ease); }
+@media (hover: hover) {
+  .sf-card-motion:hover { transform: translateY(-2px); }
+}
+.sf-fade-in { animation: storefront-enter 260ms var(--sf-ease) both; }
+@media (prefers-reduced-motion: reduce) {
+  .sf-card-motion, .sf-btn, .sf-icon-btn { transition: none; }
+  .sf-card-motion:hover, .sf-icon-btn:hover { transform: none; }
+  .sf-fade-in { animation: none; }
+}
+}
+
+
+.sf-card-scope[data-bg] article { background: var(--c-bg) !important; }
+.sf-card-scope[data-text] article { color: var(--c-text) !important; }
+.sf-card-scope[data-title] article :is(p.line-clamp-1, p.line-clamp-2, span.line-clamp-1) {
+  color: var(--c-title) !important;
+}
+.sf-card-scope[data-border] article { border: 1px solid var(--c-border) !important; }
+.sf-card-scope[data-shadow] article { box-shadow: var(--c-shadow) !important; }
+.sf-card-scope[data-radius] article { border-radius: var(--c-radius) !important; }
+.sf-card-scope[data-radius] article [style*="aspect-ratio"] {
+  border-radius: max(0px, calc(var(--c-radius) - 6px)) !important;
+}
+.sf-card-scope[data-btn-radius] article button:not([aria-pressed]) {
+  border-radius: var(--c-btn-radius) !important;
+}
+
+
+@theme {
+  --color-grayscale-1: #fff;
+  --color-grayscale-2: #fafafa;
+  --color-grayscale-3: #f4f4f5;
+  --color-grayscale-4: #ececee;
+  --color-grayscale-5: #e4e4e7;
+  --color-grayscale-6: #d4d4d8;
+  --color-grayscale-7: #b8b8c0;
+  --color-grayscale-8: #8e8e98;
+  --color-grayscale-9: #71717a;
+  --color-grayscale-10: #52525b;
+  --color-grayscale-11: #3f3f46;
+  --color-grayscale-12: #18181b;
+  --color-green-9: #30a46c;
+}
+
+/* Clickable storefront buttons: pointer cursor, lift on hover, soft press. */
+.sf-press {
+  cursor: pointer;
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 160ms ease,
+    filter 160ms ease;
+  will-change: transform;
+}
+@media (hover: hover) {
+  .sf-press:not(:disabled):hover {
+    transform: translateY(-2px);
+    filter: brightness(1.04);
+  }
+}
+.sf-press:not(:disabled):active {
+  transform: translateY(0) scale(0.95);
+  transition-duration: 90ms;
+}
+.sf-press:disabled { cursor: not-allowed; }
+.sf-press:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+@keyframes sf-pop {
+  0% { transform: scale(0.9); }
+  60% { transform: scale(1.06); }
+  100% { transform: scale(1); }
+}
+.sf-pop { animation: sf-pop 320ms cubic-bezier(0.22, 1, 0.36, 1); }
+@media (prefers-reduced-motion: reduce) {
+  .sf-press, .sf-press:not(:disabled):hover, .sf-press:not(:disabled):active {
+    transition: none; transform: none; filter: none;
+  }
+  .sf-pop { animation: none; }
+}
+
+/*
+ * Stop iPhone/iPad Safari from auto-zooming the page when a text field is
+ * focused. Safari zooms in on any field whose text is smaller than 16px
+ * (search boxes, email, phone, textareas, selects...). This keeps every field
+ * at 16px on touch devices, site-wide, without disabling pinch-zoom (so the
+ * page stays accessible). It sits outside @layer on purpose so it beats
+ * Tailwind utilities such as text-sm / text-xs on inputs.
+ */
+@media (hover: none) and (pointer: coarse) {
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"],
+    [type="file"], [type="button"], [type="submit"], [type="reset"],
+    [type="image"], [type="hidden"]),
+  select,
+  textarea,
+  [contenteditable="true"] {
+    font-size: 16px !important;
+  }
+}
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}

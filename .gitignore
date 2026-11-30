@@ -1,4 +1,6 @@
 .env
-*.exe
-/bin/
-cookies.txt
+.env.*
+!.env.example
+node_modules/
+.next/
+backups/

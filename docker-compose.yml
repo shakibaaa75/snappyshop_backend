@@ -1,0 +1,154 @@
+# ShopBD full stack for one VPS: Caddy (HTTPS) -> web (Next.js) -> api (Go) -> Redis (+ MongoDB).
+#   ./scripts/init-env.sh          # creates .env with generated secrets
+#   nano .env                      # fill in the rest
+#   docker compose up -d --build
+# Local MongoDB instead of Atlas:  docker compose --profile localdb up -d --build
+name: shopbd
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: "10m", max-file: "3" }
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on: [web]
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in .env}
+      ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in .env}
+      ADMIN_ALLOW_IPS: ${ADMIN_ALLOW_IPS:-0.0.0.0/0 ::/0}
+      CUSTOM_DOMAIN_ASK_TOKEN: ${CUSTOM_DOMAIN_ASK_TOKEN:-}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    security_opt: [no-new-privileges:true]
+    logging: *logging
+
+  web:
+    build:
+      context: ./frontend
+      args:
+        API_INTERNAL_URL: http://api:8080
+        NEXT_PUBLIC_R2_PUBLIC_URL: ${R2_PUBLIC_URL:-}
+        NEXT_PUBLIC_PLATFORM_META_PIXEL_ID: ${NEXT_PUBLIC_PLATFORM_META_PIXEL_ID:-}
+        NEXT_PUBLIC_PLATFORM_TIKTOK_PIXEL_ID: ${NEXT_PUBLIC_PLATFORM_TIKTOK_PIXEL_ID:-}
+    image: shopbd-web:latest
+    restart: unless-stopped
+    depends_on:
+      api: { condition: service_healthy }
+    environment:
+      NODE_ENV: production
+      API_INTERNAL_URL: http://api:8080
+      PLATFORM_HOSTS: ${DOMAIN}
+      INTERNAL_AUTH_SECRET: ${INTERNAL_AUTH_SECRET:?run scripts/init-env.sh}
+      CLIENT_FORWARD_SECRET: ${CLIENT_FORWARD_SECRET:?run scripts/init-env.sh}
+      REVALIDATE_SECRET: ${REVALIDATE_SECRET:?run scripts/init-env.sh}
+      TRUST_PROXY_HEADERS: "true"
+      STORE_DESIGN_CACHE_SECONDS: ${STORE_DESIGN_CACHE_SECONDS:-0}
+    expose: ["3000"]
+    volumes: [next_cache:/app/.next/cache]
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    mem_limit: 1g
+    logging: *logging
+
+  api:
+    build: ./backend
+    image: shopbd-api:latest
+    restart: unless-stopped
+    depends_on:
+      redis: { condition: service_healthy }
+    environment:
+      APP_ENV: production
+      PORT: "8080"
+      MONGODB_URI: ${MONGODB_URI:?set MONGODB_URI in .env}
+      MONGODB_DB: ${MONGODB_DB:-shopbd}
+      JWT_SECRET: ${JWT_SECRET:?run scripts/init-env.sh}
+      REDIS_URL: redis://redis:6379
+      COOKIE_SECURE: "true"
+      CORS_ALLOWED_ORIGINS: https://${DOMAIN}
+      FRONTEND_URL: https://${DOMAIN}
+      PUBLIC_API_URL: https://${DOMAIN}
+      NEXT_INTERNAL_URL: http://web:3000
+      PLATFORM_DOMAINS: ${DOMAIN}
+      TRUST_PROXY: "true"
+      CLIENT_FORWARD_SECRET: ${CLIENT_FORWARD_SECRET}
+      REVALIDATE_SECRET: ${REVALIDATE_SECRET}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      TOTP_ENCRYPTION_KEY: ${TOTP_ENCRYPTION_KEY:-}
+      COURIER_ENCRYPTION_KEY: ${COURIER_ENCRYPTION_KEY:-}
+      COURIER_FINGERPRINT_KEY: ${COURIER_FINGERPRINT_KEY:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      R2_ACCOUNT_ID: ${R2_ACCOUNT_ID:-}
+      R2_BUCKET: ${R2_BUCKET:-}
+      R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:-}
+      R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:-}
+      R2_PUBLIC_URL: ${R2_PUBLIC_URL:-}
+      SSLCOMMERZ_STORE_ID: ${SSLCOMMERZ_STORE_ID:-}
+      SSLCOMMERZ_STORE_PASSWORD: ${SSLCOMMERZ_STORE_PASSWORD:-}
+      SSLCOMMERZ_SANDBOX: ${SSLCOMMERZ_SANDBOX:-true}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      ENFORCE_PLAN_LIMITS: ${ENFORCE_PLAN_LIMITS:-false}
+      CUSTOM_DOMAIN_ASK_TOKEN: ${CUSTOM_DOMAIN_ASK_TOKEN:-}
+      CUSTOM_DOMAIN_CNAME_TARGET: ${CUSTOM_DOMAIN_CNAME_TARGET:-}
+      CUSTOM_DOMAIN_IPS: ${CUSTOM_DOMAIN_IPS:-}
+      CLAMAV_ADDR: ${CLAMAV_ADDR:-}
+    expose: ["8080"]
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    mem_limit: 768m
+    logging: *logging
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "256mb", "--maxmemory-policy", "volatile-lru"]
+    volumes: [redis_data:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    security_opt: [no-new-privileges:true]
+    logging: *logging
+
+  # Optional single-node MongoDB (replica set, because the API uses transactions).
+  # Enable with: docker compose --profile localdb up -d
+  # and set MONGODB_URI=mongodb://mongo:27017/?replicaSet=rs0
+  # Not published to the internet. Back up the mongo_data volume regularly.
+  mongo:
+    profiles: [localdb]
+    image: mongo:7
+    restart: unless-stopped
+    command: ["--replSet", "rs0", "--bind_ip", "0.0.0.0"]
+    volumes: [mongo_data:/data/db]
+    healthcheck:
+      test: >
+        mongosh --quiet --eval
+        "try { rs.status().ok } catch (e) { rs.initiate({_id:'rs0',members:[{_id:0,host:'mongo:27017'}]}).ok }"
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 20s
+    security_opt: [no-new-privileges:true]
+    logging: *logging
+
+volumes:
+  caddy_data:
+  caddy_config:
+  next_cache:
+  redis_data:
+  mongo_data:
