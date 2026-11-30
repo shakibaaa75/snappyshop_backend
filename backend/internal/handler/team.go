@@ -41,6 +41,10 @@ type Teams struct {
 	Mail     mailer.Mailer
 	Frontend string
 	Log      *slog.Logger
+	// Auth and Cookies are only needed by Signup, which creates an account
+	// and signs the invitee in.
+	Auth    *service.AuthService
+	Cookies httpx.CookieSettings
 }
 type teamStore struct {
 	ID          string    `bson:"sellerId" json:"id"`
@@ -473,7 +477,10 @@ func (h Teams) Accept(w http.ResponseWriter, r *http.Request) {
 	httpx.WriteJSON(w, 200, map[string]string{"slug": slug})
 }
 func (h Teams) accept(ctx context.Context, store, actor, token string) (string, error) {
-	if len(token) != 43 || store == actor {
+	if store == actor {
+		return "", apperr.Forbidden("You own this store. Sign out and open the invitation with the invited person's account.")
+	}
+	if len(token) != 43 {
 		return "", denied()
 	}
 	if err := h.activeOwner(ctx, store); err != nil {
@@ -514,10 +521,18 @@ func (h Teams) accept(ctx context.Context, store, actor, token string) (string, 
 	if e != nil {
 		return "", e
 	}
-	t.Invites = slices.Delete(t.Invites, idx, idx+1)
-	t.Members = append(t.Members, team.Member{ID: actor, Grant: i.Grant, Status: "active", Joined: time.Now().UTC()})
-	// The write rechecks expiry as well as the revision. A slow lookup must
-	// never extend the lifetime of an invitation.
+	if err := h.commitJoin(ctx, store, t, idx, i, digest, actor); err != nil {
+		return "", err
+	}
+	return s.Slug, nil
+}
+
+// commitJoin consumes invitation idx and adds actor as a member in one
+// compare-and-swap write. The write rechecks expiry as well as the revision:
+// a slow lookup must never extend the lifetime of an invitation.
+func (h Teams) commitJoin(ctx context.Context, store string, t team.Team, idx int, i team.Invitation, digest, actor string) error {
+	t.Invites = slices.Delete(slices.Clone(t.Invites), idx, idx+1)
+	t.Members = append(slices.Clone(t.Members), team.Member{ID: actor, Grant: i.Grant, Status: "active", Joined: time.Now().UTC()})
 	oldVersion := t.Version
 	t.Version++
 	filter := bson.M{
@@ -526,13 +541,13 @@ func (h Teams) accept(ctx context.Context, store, actor, token string) (string, 
 	}
 	result, err := h.col().ReplaceOne(ctx, filter, t)
 	if err != nil {
-		return "", err
+		return err
 	}
 	if result.MatchedCount != 1 {
-		return "", apperr.Conflict("INVITATION_CHANGED", "The invitation changed or expired.", "")
+		return apperr.Conflict("INVITATION_CHANGED", "The invitation changed or expired.", "")
 	}
 	h.invalidate(ctx, store)
-	return s.Slug, nil
+	return nil
 }
 
 // Read the authoritative revision before consulting Redis. A failed Redis

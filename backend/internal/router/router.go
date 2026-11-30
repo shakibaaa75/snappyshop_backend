@@ -567,10 +567,14 @@ func New(d Deps) http.Handler {
 			api.With(publicReadLimit).Get("/plans", planH.Public)
 		}
 
-		teams := handler.Teams{DB: d.Mongo, Plans: d.Subscription, Mail: d.MailSender, Frontend: d.FrontendURL, Log: log, Cache: d.Cache}
+		teams := handler.Teams{DB: d.Mongo, Plans: d.Subscription, Mail: d.MailSender, Frontend: d.FrontendURL, Log: log, Cache: d.Cache, Auth: d.Auth, Cookies: auth.Cookies}
 		if d.Mongo != nil {
 			api.With(middleware.NoStore, middleware.Authenticate(d.Auth, log)).Get("/my-stores", teams.Stores)
 			api.With(middleware.NoStore, middleware.Authenticate(d.Auth, log), loginLimit).Post("/team-invitations/{store}/accept", teams.Accept)
+			// Public: the invitee may not have an account yet. The invitation
+			// token is the credential, and both routes are rate limited.
+			api.With(middleware.NoStore, loginLimit).Post("/team-invitations/{store}/preview", teams.Preview)
+			api.With(middleware.NoStore, registerLimit).Post("/team-invitations/{store}/signup", teams.Signup)
 		}
 		api.Route("/seller", func(s chi.Router) {
 			s.Use(middleware.NoStore)

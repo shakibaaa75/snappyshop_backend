@@ -22,12 +22,21 @@ export type Change =
   | {action: "role"; id: string; grant: Grant}
   | {action: "suspend" | "restore" | "remove" | "resend" | "cancel"; id: string};
 
+export interface InvitePreview {
+  store: string; email: string; role: string; permissions: string[] | null; accountExists: boolean;
+}
+
 export const teamApi = {
   stores: () => apiFetch<Membership[]>("/my-stores"),
   list: () => apiFetch<Team>("/seller/team"),
   change: (body: Change) => apiFetch<void>("/seller/team", {method: "POST", body}),
   accept: (store: string, token: string) => apiFetch<{slug: string}>(
     `/team-invitations/${encodeURIComponent(store)}/accept`, {method: "POST", body: {token}}),
+  preview: (store: string, token: string) => apiFetch<InvitePreview>(
+    `/team-invitations/${encodeURIComponent(store)}/preview`, {method: "POST", body: {token}, skipRefresh: true}),
+  signup: (store: string, body: {token: string; name: string; password: string; confirmPassword: string}) =>
+    apiFetch<{slug: string}>(`/team-invitations/${encodeURIComponent(store)}/signup`,
+      {method: "POST", body, skipRefresh: true}),
 };
 
 export function rights(grant: Grant, data: Team) {
