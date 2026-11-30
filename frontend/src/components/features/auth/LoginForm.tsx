@@ -19,6 +19,7 @@ import {
   authPrimaryBtn,
 } from "@/components/features/auth/AuthControls";
 import Link from "next/link";
+import { teamHome } from "@/lib/api/team";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Loader2, Lock, Mail } from "lucide-react";
 
@@ -173,6 +174,15 @@ export function LoginForm() {
         next && /^\/(?![\/\\])/.test(next) && !/[\u0000-\u0020\\]/.test(next)
           ? next
           : roleDest;
+      // A seller-role account without a store of its own may be a team
+      // member: send them to the store they belong to, not to store setup.
+      if (dest === "/seller/setup" && user.role === "SELLER") {
+        void teamHome().then((home) => {
+          router.push(home ?? dest);
+          router.refresh();
+        });
+        return;
+      }
       router.push(dest);
       router.refresh();
     },

@@ -64,3 +64,9 @@ export function sections(store: Membership) {
 export function landing(store: Membership) {
   return `/seller/${encodeURIComponent(store.slug)}/${sections(store)[0]?.[0] ?? "dashboard"}`;
 }
+
+/** Where a seller-role account with no store of its own should land: the first store it belongs to. */
+export async function teamHome(): Promise<string | null> {
+  const stores = await teamApi.stores().catch(() => []);
+  return stores.length ? landing(stores[0]) : null;
+}

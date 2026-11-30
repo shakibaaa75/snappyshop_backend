@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { authApi } from "@/lib/api/auth";
+import { teamHome } from "@/lib/api/team";
 import { qk } from "@/lib/query/keys";
 
 /**
@@ -26,7 +27,7 @@ export default function DevicesRedirect() {
     } else if (me.role === "SELLER" && me.storeSlug) {
       router.replace(`/seller/${me.storeSlug}/settings/devices-sessions`);
     } else if (me.role === "SELLER") {
-      router.replace("/seller/setup");
+      void teamHome().then((home) => router.replace(home ?? "/seller/setup"));
     } else if (me.role === "ADMIN") {
       router.replace("/admin");
     } else {
