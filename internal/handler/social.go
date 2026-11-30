@@ -181,6 +181,14 @@ func (h *SocialHandler) complete(
 		AuthenticatedUserID: h.sessionUserID(r),
 	})
 	if err != nil {
+		if h.Auth.factorCookie(w, err) {
+			path := "/login?step=verify"
+			if sd.Next != "" {
+				path += "&next=" + url.QueryEscape(sd.Next)
+			}
+			http.Redirect(w, r, h.FrontendURL+path, http.StatusSeeOther)
+			return
+		}
 		var lr *service.LinkRequiredError
 		if errors.As(err, &lr) {
 			// The email belongs to an existing account. Nothing is linked and
@@ -379,6 +387,11 @@ func (h *SocialHandler) ConfirmLink(w http.ResponseWriter, r *http.Request) {
 	u, pair, err := h.Auth.Svc.LinkSocial(r.Context(), service.SocialLink{
 		Provider: l.Provider, Subject: l.Subject, UserID: l.UserID, Email: l.Email, Name: l.Name,
 	}, req.Password, h.sessionUserID(r))
+	if h.Auth.factorCookie(w, err) {
+		http.SetCookie(w, h.linkCookie("", -1))
+		writeFactorRequired(w)
+		return
+	}
 	if err != nil {
 		httpx.WriteError(w, r, err, h.Log)
 		return

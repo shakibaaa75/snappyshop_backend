@@ -62,6 +62,7 @@ type accessClaims struct {
 }
 
 type AuthService struct {
+	factor    *factorRuntime
 	users     repository.UserRepository
 	tokens    repository.TokenRepository
 	hasher    *password.Hasher
@@ -265,7 +266,7 @@ func (s *AuthService) Login(ctx context.Context, in validation.LoginInput) (*mod
 	if u.Status != models.StatusActive {
 		return nil, nil, apperr.AccountSuspended()
 	}
-	pair, err := s.startSession(ctx, u)
+	pair, err := s.primaryVerified(ctx, u)
 	if err != nil {
 		return nil, nil, err
 	}

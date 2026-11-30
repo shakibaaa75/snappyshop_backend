@@ -376,3 +376,14 @@ func (r *Users) SetAvatar(_ context.Context, userID, url string) error {
 	u.AvatarURL = url
 	return nil
 }
+
+func (r *Users) SaveFactor(_ context.Context, u *models.User, next models.FactorState) (bool, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	cur := r.byID[u.ID]
+	if cur == nil || cur.Status != models.StatusActive || cur.CredentialVersion != u.CredentialVersion || cur.Factor.Version != u.Factor.Version {
+		return false, nil
+	}
+	cur.Factor = next
+	return true, nil
+}

@@ -401,6 +401,10 @@ func New(d Deps) http.Handler {
 			a.With(loginLimit).Post("/login", auth.Login)
 			a.With(refreshLimit).Post("/refresh", auth.Refresh)
 			a.Post("/logout", auth.Logout)
+			a.Get("/two-step/login", auth.VerifyFactor)
+			a.With(loginLimit).Post("/two-step/login", auth.VerifyFactor)
+			a.With(middleware.Authenticate(d.Auth, log)).Get("/two-step", auth.FactorSettings)
+			a.With(loginLimit, middleware.Authenticate(d.Auth, log)).Post("/two-step", auth.FactorSettings)
 			a.With(middleware.Authenticate(d.Auth, log)).Get("/me", auth.Me)
 
 			// Devices & sessions: list signed-in devices, sign one out, or

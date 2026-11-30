@@ -52,6 +52,7 @@ func (e *InsufficientStockError) Error() string {
 }
 
 type UserRepository interface {
+	SaveFactor(context.Context, *models.User, models.FactorState) (bool, error)
 	Create(ctx context.Context, u *models.User) error
 	FindByEmail(ctx context.Context, email string) (*models.User, error)
 	FindByID(ctx context.Context, id string) (*models.User, error)

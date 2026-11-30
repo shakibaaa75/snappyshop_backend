@@ -149,6 +149,9 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	u, pair, err := h.Svc.Login(r.Context(), validation.LoginInput{Email: req.Email, Password: req.Password})
+	if h.factorResponse(w, err) {
+		return
+	}
 	if err != nil {
 		h.fail(w, r, err)
 		return
@@ -192,6 +195,7 @@ func (h *AuthHandler) Logout(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.Cookies.Clear(w)
+	h.setFactorCookie(w, "", -1)
 	w.WriteHeader(http.StatusNoContent)
 }
 

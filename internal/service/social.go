@@ -95,7 +95,7 @@ func (s *AuthService) LoginWithSocial(ctx context.Context, p SocialProfile) (*mo
 	if u.Status != models.StatusActive {
 		return nil, nil, apperr.AccountSuspended()
 	}
-	pair, err := s.startSession(ctx, u)
+	pair, err := s.primaryVerified(ctx, u)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -142,6 +142,9 @@ func (s *AuthService) firstSocialLogin(ctx context.Context, p SocialProfile) (*m
 			}}
 		}
 
+		if existing.Factor.Enabled() {
+			return nil, s.pendingFactorLink(existing, p.Provider, p.Subject)
+		}
 		if err := s.users.LinkProvider(ctx, existing, p.Provider, p.Subject); err != nil {
 			if errors.Is(err, repository.ErrProviderLinked) {
 				return nil, socialAlreadyLinked()
@@ -238,6 +241,9 @@ func (s *AuthService) LinkSocial(ctx context.Context, l SocialLink, pw, sessionU
 	if cur := providerIDOf(u, l.Provider); cur != "" && cur != l.Subject {
 		return nil, nil, socialAlreadyLinked()
 	}
+	if u.Factor.Enabled() {
+		return nil, nil, s.pendingFactorLink(u, l.Provider, l.Subject)
+	}
 	if err := s.users.LinkProvider(ctx, u, l.Provider, l.Subject); err != nil {
 		if errors.Is(err, repository.ErrProviderLinked) {
 			return nil, nil, socialAlreadyLinked()
@@ -247,7 +253,7 @@ func (s *AuthService) LinkSocial(ctx context.Context, l SocialLink, pw, sessionU
 	u.SetProviderID(l.Provider, l.Subject)
 	u.EmailVerified = true
 
-	pair, err := s.startSession(ctx, u)
+	pair, err := s.primaryVerified(ctx, u)
 	if err != nil {
 		return nil, nil, err
 	}

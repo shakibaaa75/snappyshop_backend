@@ -24,20 +24,31 @@ const (
 )
 
 // User is stored in the "users" collection.
+type FactorState struct {
+	Email    string   `bson:"email,omitempty"`
+	Version  int64    `bson:"version"`
+	Secret   string   `bson:"secret,omitempty"`
+	LastStep int64    `bson:"lastStep,omitempty"`
+	Recovery []string `bson:"recovery,omitempty"`
+}
+
+func (f FactorState) Enabled() bool { return f.Secret != "" || f.Email != "" }
+
 type User struct {
-	PasswordChangedAt *time.Time `bson:"passwordChangedAt,omitempty" json:"-"`
-	CredentialVersion string     `bson:"credentialVersion,omitempty" json:"-"`
-	ID                string     `bson:"_id" json:"-"`
-	Name              string     `bson:"name" json:"-"`
-	Email             string     `bson:"email" json:"-"` // always lowercase, trimmed
-	EmailVerified     bool       `bson:"emailVerified" json:"-"`
-	PasswordHash      string     `bson:"passwordHash" json:"-"` // empty for accounts that only use Google / Apple
-	GoogleID          string     `bson:"googleId,omitempty" json:"-"`
-	AppleID           string     `bson:"appleId,omitempty" json:"-"`
-	Role              Role       `bson:"role" json:"-"`
-	Status            Status     `bson:"status" json:"-"`
-	CreatedAt         time.Time  `bson:"createdAt" json:"-"`
-	UpdatedAt         time.Time  `bson:"updatedAt" json:"-"`
+	Factor            FactorState `bson:"factor,omitempty" json:"-"`
+	PasswordChangedAt *time.Time  `bson:"passwordChangedAt,omitempty" json:"-"`
+	CredentialVersion string      `bson:"credentialVersion,omitempty" json:"-"`
+	ID                string      `bson:"_id" json:"-"`
+	Name              string      `bson:"name" json:"-"`
+	Email             string      `bson:"email" json:"-"` // always lowercase, trimmed
+	EmailVerified     bool        `bson:"emailVerified" json:"-"`
+	PasswordHash      string      `bson:"passwordHash" json:"-"` // empty for accounts that only use Google / Apple
+	GoogleID          string      `bson:"googleId,omitempty" json:"-"`
+	AppleID           string      `bson:"appleId,omitempty" json:"-"`
+	Role              Role        `bson:"role" json:"-"`
+	Status            Status      `bson:"status" json:"-"`
+	CreatedAt         time.Time   `bson:"createdAt" json:"-"`
+	UpdatedAt         time.Time   `bson:"updatedAt" json:"-"`
 
 	// Personal contact details, kept apart from anything shown on a public
 	// storefront (store contact numbers, WhatsApp, ...). Phone is stored as

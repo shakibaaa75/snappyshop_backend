@@ -382,3 +382,21 @@ func (r *Users) UpdateRole(ctx context.Context, userID string, role models.Role)
 	}
 	return nil
 }
+
+// SaveFactor commits the verification and its effects in one conditional write.
+// Old users may have neither a credential version nor a factor version.
+func (r *Users) SaveFactor(ctx context.Context, u *models.User, next models.FactorState) (bool, error) {
+	ctx, cancel := withTimeout(ctx)
+	defer cancel()
+	version := any(u.Factor.Version)
+	if u.Factor.Version == 0 {
+		version = bson.M{"$in": bson.A{nil, 0}}
+	}
+	filter := credentialFilter(u)
+	filter["factor.version"] = version
+	result, err := r.col.UpdateOne(ctx, filter, bson.M{"$set": bson.M{"factor": next}})
+	if err != nil {
+		return false, err
+	}
+	return result.ModifiedCount == 1, nil
+}

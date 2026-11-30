@@ -20,7 +20,7 @@ import (
 
 // newSessionServer starts the real router with session tracking on (no
 // Redis: every check reads the in-memory store) and a controllable clock.
-func newSessionServer(t *testing.T) (baseURL string, clock *time.Time) {
+func newSessionServer(t *testing.T, setup ...func(*service.AuthService)) (baseURL string, clock *time.Time) {
 	t.Helper()
 	users, tokens, sessions := memrepo.NewUsers(), memrepo.NewTokens(), memrepo.NewSessions()
 	cfg := &config.Config{
@@ -39,6 +39,9 @@ func newSessionServer(t *testing.T) (baseURL string, clock *time.Time) {
 	svc.WithClock(func() time.Time { return *clock })
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	svc.SetSessions(sessions, nil, service.SessionConfig{}, log)
+	for _, fn := range setup {
+		fn(svc)
+	}
 	limits := &Limits{
 		Register: LimitSpec{Every: time.Millisecond, Burst: 1000}, Login: LimitSpec{Every: time.Millisecond, Burst: 1000},
 		LoginEmail: LimitSpec{Every: time.Millisecond, Burst: 1000}, Refresh: LimitSpec{Every: time.Millisecond, Burst: 1000},

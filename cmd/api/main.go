@@ -421,6 +421,9 @@ func run() error {
 	if rt.OTP != nil {
 		otpStore = otp.NewRedis(rt.OTP, "shopbd:otp:", cfg.RedisOpTimeout)
 	}
+	if err := authSvc.ConfigureFactor(os.Getenv("TOTP_ENCRYPTION_KEY"), otpStore); err != nil {
+		return err
+	}
 	// No SMS provider is wired in yet. Production refuses to send; development
 	// writes the code to the log. Replace this with your provider's adapter.
 	var smsSender sms.Sender = sms.NotConfigured{}
