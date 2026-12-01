@@ -115,7 +115,7 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
     <section
       aria-roledescription="carousel"
       aria-label="Featured offers"
-      className="relative overflow-hidden rounded-3xl bg-[#102950] dark:bg-[#0B0B0B]"
+      className="relative overflow-hidden rounded-3xl bg-neutral-950"
       onKeyDown={(e) => {
         if (e.key === "ArrowLeft") go(index - 1);
         if (e.key === "ArrowRight") go(index + 1);
@@ -184,18 +184,10 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
                 />
               )}
 
-              {/* Shade so the title stays readable. Video slides get a lighter,
-                  directional shade so the footage still shows through:
-                  phones fade up from the bottom (where the text and buttons
-                  are), larger screens fade in from the left. */}
+              {/* Keep text readable while leaving the artwork visible. */}
               <div
                 aria-hidden
-                className={cn(
-                  "absolute inset-0 -z-10",
-                  s.video && !failed[i] && !reducedMotion
-                    ? "bg-gradient-to-t from-[#102950]/95 dark:from-[#0B0B0B]/95 via-[#102950]/60 dark:via-[#0B0B0B]/60 to-[#102950]/20 dark:to-[#0B0B0B]/20 md:bg-gradient-to-r md:from-[#102950]/90 dark:md:from-[#0B0B0B]/90 md:via-[#102950]/55 dark:md:via-[#0B0B0B]/55 md:to-transparent"
-                    : "bg-[#102950]/80 dark:bg-[#0B0B0B]/80 md:bg-gradient-to-r md:from-[#102950] dark:md:from-[#0B0B0B] md:via-[#102950]/80 dark:md:via-[#0B0B0B]/80 md:to-[#102950]/10 dark:md:to-[#0B0B0B]/10",
-                )}
+                className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-t from-black/70 via-black/20 to-transparent md:bg-gradient-to-r md:from-black/65 md:via-black/20"
               />
               {/* Soft vignette: keeps the corners calm and focuses the eye */}
               {s.video && !failed[i] && !reducedMotion && (
