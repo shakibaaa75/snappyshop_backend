@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { getMemberships, requireUser } from "@/lib/server/session";
-import { StoreWorkspace } from "@/components/seller/store-workspace";
+import { StorePageAccess, StoreWorkspace } from "@/components/seller/store-workspace";
 import { SellerShell } from "./SellerShell";
 
 export const dynamic = "force-dynamic";
@@ -27,7 +27,7 @@ export default async function SellerSlugLayout({
       stores={stores}
       owner={owner}
     >
-      {owner ? <SellerShell initialMe={me}>{children}</SellerShell> : children}
+      <SellerShell initialMe={me}><StorePageAccess>{children}</StorePageAccess></SellerShell>
     </StoreWorkspace>
   );
 }

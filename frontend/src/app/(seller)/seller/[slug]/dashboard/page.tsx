@@ -2,6 +2,7 @@
 
 import { useId, useMemo, useState } from "react";
 import Link from "next/link";
+import { useOwnerWorkspace, useStoreAccess } from "@/components/seller/store-workspace";
 import { useParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -229,6 +230,10 @@ function SalesTrendSkeleton() {
 /* ------------------------------------------------------------------ */
 
 export default function SellerDashboardPage() {
+  const can = useStoreAccess();
+  const owner = useOwnerWorkspace();
+  const canOrders = can("orders.view");
+  const canCreate = can("products.view", "products.create", "inventory.manage");
   const { slug } = useParams<{ slug: string }>();
   const [range, setRange] = useState<"weekly" | "monthly">("monthly");
 
@@ -247,11 +252,13 @@ export default function SellerDashboardPage() {
   const { data: orders, isLoading: ordersLoading } = useQuery({
     queryKey: qk.seller.orders.list("all"),
     queryFn: () => sellerOrders.list({ status: "all", limit: 100 }),
+    enabled: canOrders,
   });
 
   const { data: products, isLoading: productsLoading } = useQuery({
     queryKey: qk.seller.products.list(),
     queryFn: sellerProducts.list,
+    enabled: canOrders && can("analytics.view", "products.view"),
   });
 
   const allOrders = useMemo(() => orders ?? [], [orders]);
@@ -314,6 +321,7 @@ export default function SellerDashboardPage() {
             <CalendarDays className="h-4 w-4 text-muted-foreground" />
             {today}
           </span>
+          {canCreate && (
           <Link
             href={`/seller/${slug}/products/new`}
             className="inline-flex items-center gap-2 rounded-full bg-card px-3 py-2 text-sm font-medium shadow-sm transition hover:bg-primary/90 hover:text-white sm:px-4 sm:py-2.5"
@@ -321,17 +329,19 @@ export default function SellerDashboardPage() {
             <Plus className="h-4 w-4" />
             <span>Add Product</span>
           </Link>
+          )}
         </div>
       </div>
 
       {/* Messages from the ShopBD team (only when there is something unread) */}
-      <NotificationBanner />
+      {owner && <NotificationBanner />}
 
       {/* ---------- Recent Orders + Total Revenue ---------- */}
       {/* grid-cols-1 = minmax(0,1fr): stops the implicit "auto" column from
           growing wider than the screen on mobile. */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,300px)] xl:grid-cols-[minmax(0,1fr)_minmax(0,320px)]">
         {/* Recent Orders */}
+        {canOrders && (
         <Card>
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
@@ -493,8 +503,10 @@ export default function SellerDashboardPage() {
             </>
           )}
         </Card>
+        )}
 
         {/* Total Revenue + Avg order */}
+        {can("analytics.view") && (
         <div className="grid min-w-0 grid-cols-1 content-start gap-5 md:grid-cols-2 lg:grid-cols-1">
           <Card>
             <CardHead
@@ -547,11 +559,13 @@ export default function SellerDashboardPage() {
             )}
           </Card>
         </div>
+        )}
       </div>
 
       {/* ---------- Needs attention + Orders Overview + Sales Trend ---------- */}
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-[minmax(0,280px)_minmax(0,1fr)_minmax(0,300px)]">
         {/* Needs attention */}
+        {canOrders && (
         <Card className="md:col-span-1">
           <CardHead
             title="Needs attention"
@@ -576,7 +590,7 @@ export default function SellerDashboardPage() {
                   pending
                 </span>
               </div>
-              <div className="mt-4 rounded-2xl bg-muted p-3">
+              {can("customers.view") && <div className="mt-4 rounded-2xl bg-muted p-3">
                 <p className="text-xs font-medium text-muted-foreground">
                   Recent customers
                 </p>
@@ -601,12 +615,14 @@ export default function SellerDashboardPage() {
                     ))
                   )}
                 </div>
-              </div>
+              </div>}
             </>
           )}
         </Card>
+        )}
 
         {/* Orders Overview */}
+        {canOrders && (
         <Card className="min-h-[360px] md:col-span-1 xl:min-h-[420px]">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
@@ -638,8 +654,10 @@ export default function SellerDashboardPage() {
           </div>
           {ordersLoading ? <BarChartSkeleton /> : <BarChart bars={bars} />}
         </Card>
+        )}
 
         {/* Sales Trend */}
+        {canOrders && can("products.view", "analytics.view") && (
         <Card className="min-h-[360px] md:col-span-2 xl:col-span-1 xl:min-h-[420px]">
           <CardHead
             title="Sales Trend"
@@ -702,6 +720,7 @@ export default function SellerDashboardPage() {
             </>
           )}
         </Card>
+        )}
       </div>
 
       {/* ---------- Status strip ---------- */}
@@ -743,21 +762,27 @@ export default function SellerDashboardPage() {
 
       {/* ---------- Quick links ---------- */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {canCreate && (
         <QuickLink
           href={`/seller/${slug}/products/new`}
           title="Add a product"
           text="List something new on your store."
         />
+        )}
+        {can("analytics.view") && (
         <QuickLink
           href={`/seller/${slug}/analytics`}
           title="View analytics"
           text="See your sales over time."
         />
+        )}
+        {can("storefront.edit") && (
         <QuickLink
           href={`/seller/${slug}/store-design`}
           title="Customize store"
           text="Colors, layout, homepage."
         />
+        )}
       </div>
     </div>
   );
