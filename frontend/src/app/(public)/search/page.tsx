@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { SearchResults } from "@/components/features/search/SearchResults";
 import { ProductGridSkeleton } from "@/components/features/home/SectionState";
 
-export const metadata: Metadata = { title: "Search | ShopBD" };
+export const metadata: Metadata = { title: "Search | Snapyshops" };
 
 export default function SearchPage() {
   return (

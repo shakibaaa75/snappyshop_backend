@@ -274,12 +274,12 @@ export function LoginForm() {
   return (
     <AuthShell>
       <h1 className="text-3xl font-semibold tracking-tight text-foreground">
-        Sign in to <span className="text-[#0C68F6]">SnappyShops</span>
+        Sign in to <span className="text-[#0C68F6]">Snapyshops</span>
       </h1>
 
       {linking && pending && (
         <p className="mt-4 text-sm">
-          Enter the SnappyShop password for <strong>{pending.email}</strong> to
+          Enter the Snapyshops password for <strong>{pending.email}</strong> to
           connect {pending.provider === "google" ? "Google" : "Apple"}.
         </p>
       )}

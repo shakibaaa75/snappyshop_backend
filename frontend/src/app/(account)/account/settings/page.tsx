@@ -41,7 +41,7 @@ export default function AccountSettings() {
       <div className="rounded-3xl bg-white p-6 shadow-sm">
         <h1 className="text-2xl font-bold">Settings</h1>
         <p className="mt-1 text-sm text-neutral-500">
-          Choose how ShopBD looks for you and manage where you’re signed in.
+          Choose how Snapyshops looks for you and manage where you’re signed in.
         </p>
       </div>
 

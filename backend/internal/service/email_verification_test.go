@@ -23,7 +23,7 @@ func (c *captureMailer) Send(_ context.Context, _, _, _, text string) error {
 	return nil
 }
 
-// code pulls the 6 digits out of "Your ShopBD verification code is 123456."
+// code pulls the 6 digits out of "Your Snapyshops verification code is 123456."
 func (c *captureMailer) code() string {
 	i := strings.Index(c.text, " is ")
 	return c.text[i+4 : i+10]

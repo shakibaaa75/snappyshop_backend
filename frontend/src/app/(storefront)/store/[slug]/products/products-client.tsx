@@ -271,7 +271,7 @@ export default function ProductsClient({
             className="px-6 py-7 text-center text-xs"
             style={{ color: "var(--s-muted)" }}
           >
-            © {new Date().getFullYear()} {design.storeName}. Powered by ShopBD.
+            © {new Date().getFullYear()} {design.storeName}. Powered by Snapyshops.
           </footer>
         )}
       </div>

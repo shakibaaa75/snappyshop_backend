@@ -56,16 +56,8 @@ type sellerOrderEmailData struct {
 	OrderURL      string
 }
 
-var sellerOrderEmailTpl = template.Must(template.New("seller-order-email").Parse(`<!doctype html>
-<html>
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head>
-<body style="margin:0;background:#f5f5f4;font-family:Arial,Helvetica,sans-serif;color:#1c1917;">
-<table width="100%" cellpadding="0" cellspacing="0" style="background:#f5f5f4;padding:24px 0;">
-<tr><td align="center">
-<table width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;background:#ffffff;border-radius:12px;">
-<tr><td style="padding:28px;">
-  <h1 style="margin:0 0 8px;font-size:22px;">You have a new order</h1>
-  <p style="margin:0 0 18px;color:#57534e;font-size:14px;line-height:1.6;">Hi {{.SellerName}}, a customer just placed an order in your store.</p>
+var sellerOrderEmailTpl = template.Must(template.New("seller-order-email").Parse(`  <h1 style="margin:0 0 8px;font-size:22px;">You have a new order</h1>
+  <p style="margin:0 0 18px;color:#57534e;font-size:14px;line-height:1.6;">Hi {{.SellerName}}, a customer placed an order in your store. Review the items, payment method and delivery address before confirming fulfillment.</p>
   <p style="margin:0 0 16px;font-size:14px;">Order number: <strong>{{.Number}}</strong></p>
 
   <table width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid #e7e5e4;font-size:14px;">
@@ -89,15 +81,9 @@ var sellerOrderEmailTpl = template.Must(template.New("seller-order-email").Parse
   {{if .Notes}}<p style="margin:12px 0 0;font-size:13px;color:#57534e;">Customer note: {{.Notes}}</p>{{end}}
 
   {{if .OrderURL}}
-  <p style="margin:24px 0 0;"><a href="{{.OrderURL}}" style="display:inline-block;background:#17645F;color:#ffffff;text-decoration:none;font-size:14px;font-weight:bold;padding:12px 22px;border-radius:999px;">View order</a></p>
+  <p style="margin:24px 0 0;"><a href="{{.OrderURL}}" style="display:inline-block;background:#0C68F6;color:#ffffff;text-decoration:none;font-size:14px;font-weight:bold;padding:12px 22px;border-radius:999px;">View order</a></p>
   {{end}}
-</td></tr>
-</table>
-<p style="margin:16px 0 0;font-size:12px;color:#a8a29e;">You received this email because you are a seller on ShopBD. Please do not reply to this message.</p>
-</td></tr>
-</table>
-</body>
-</html>`))
+`))
 
 func buildSellerOrderEmail(sellerName string, o models.Order, orderURL string) (orderEmail, bool) {
 	lines := make([]orderEmailLine, 0, len(o.Lines))
@@ -136,7 +122,7 @@ func buildSellerOrderEmail(sellerName string, o models.Order, orderURL string) (
 
 	var t strings.Builder
 	t.WriteString("You have a new order\n\n")
-	t.WriteString("Hi " + d.SellerName + ", a customer just placed an order in your store.\n\n")
+	t.WriteString("Hi " + d.SellerName + ", a customer placed an order in your store. Review the items, payment method and delivery address before confirming fulfillment.\n\n")
 	t.WriteString("Order number: " + d.Number + "\n\n")
 	for _, l := range d.Lines {
 		name := l.Name

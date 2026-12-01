@@ -236,16 +236,16 @@ func (s *PersonalInfoService) notifyOldEmail(oldEmail, newEmail string) {
 	if !mailer.Configured(s.mail) {
 		return
 	}
-	subject := "Your ShopBD email address was changed"
+	subject := "Your Snapyshops email address was changed"
 	when := s.now().UTC().Format("2 Jan 2006, 15:04 UTC")
 	masked := maskEmail(newEmail)
-	text := fmt.Sprintf("The email address on your ShopBD account was changed to %s on %s.\r\n\r\n"+
+	text := fmt.Sprintf("The email address on your Snapyshops account was changed to %s on %s.\r\n\r\n"+
 		"If you made this change, no action is needed.\r\n"+
-		"If you did not, reset your password now and contact ShopBD support.\r\n\r\n— ShopBD", masked, when)
+		"If you did not, reset your password now and contact Snapyshops support.\r\n\r\n— Snapyshops", masked, when)
 	htmlBody := fmt.Sprintf(`<div style="font-family:Arial,sans-serif;max-width:480px;margin:0 auto;padding:24px;color:#111">
-<p style="font-size:16px;margin:0 0 12px">The email address on your ShopBD account was changed to <strong>%s</strong> on %s.</p>
+<p style="font-size:16px;margin:0 0 12px">The email address on your Snapyshops account was changed to <strong>%s</strong> on %s.</p>
 <p style="font-size:14px;color:#555;margin:0 0 8px">If you made this change, no action is needed.</p>
-<p style="font-size:14px;color:#555;margin:0">If you did not, reset your password now and contact ShopBD support.</p>
+<p style="font-size:14px;color:#555;margin:0">If you did not, reset your password now and contact Snapyshops support.</p>
 </div>`, maskedHTML(masked), when)
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
@@ -333,7 +333,7 @@ func (s *PersonalInfoService) RequestPhoneChange(ctx context.Context, userID, cu
 	if err != nil {
 		return 0, err
 	}
-	msg := fmt.Sprintf("Your ShopBD verification code is %s. It expires in 10 minutes. Never share it with anyone.", code)
+	msg := fmt.Sprintf("Your Snapyshops verification code is %s. It expires in 10 minutes. Never share it with anyone.", code)
 	if err := s.sms.Send(ctx, phone, msg); err != nil {
 		_ = s.codes.Cancel(context.WithoutCancel(ctx), otp.PurposePhoneChange, u.ID)
 		if errors.Is(err, sms.ErrNotConfigured) {
@@ -500,17 +500,13 @@ func (s *PersonalInfoService) sendEmailCode(ctx context.Context, p otp.Purpose, 
 
 	mctx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
-	intro := "Use this code to confirm your new email address on ShopBD:"
+	intro := "Use this code to confirm your new email address on Snapyshops:"
 	if p == otp.PurposeEmailVerify {
-		intro = "Use this code to verify your email address on ShopBD:"
+		intro = "Use this code to verify your email address on Snapyshops:"
 	}
-	text := fmt.Sprintf("%s\r\n\r\n%s\r\n\r\nIt expires in 10 minutes. If you didn't ask for this, you can ignore this email.\r\n\r\n— ShopBD", intro, code)
-	htmlBody := fmt.Sprintf(`<div style="font-family:Arial,sans-serif;max-width:420px;margin:0 auto;padding:24px;color:#111">
-<p style="font-size:16px;margin:0 0 16px">%s</p>
-<p style="font-size:32px;font-weight:700;letter-spacing:8px;margin:0 0 16px">%s</p>
-<p style="font-size:14px;color:#555;margin:0">It expires in 10 minutes. If you didn't ask for this, you can ignore this email.</p>
-</div>`, intro, code)
-	if err := s.mail.Send(mctx, to, "Your ShopBD verification code", htmlBody, text); err != nil {
+	text := fmt.Sprintf("%s\r\n\r\n%s\r\n\r\nIt expires in 10 minutes. If you didn't ask for this, you can ignore this email.\r\n\r\n— Snapyshops", intro, code)
+	htmlBody := mailer.CodeBody("Confirm your email address", intro, code, "10 minutes")
+	if err := s.mail.Send(mctx, to, "Your Snapyshops verification code", htmlBody, text); err != nil {
 		_ = s.codes.Cancel(context.WithoutCancel(ctx), p, userID)
 		s.log.Error("verification email failed", "error", err.Error())
 		return 0, apperr.SendFailed("email")

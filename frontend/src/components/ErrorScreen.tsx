@@ -25,11 +25,11 @@ export default function ErrorScreen({
           <Link
             href="/"
             className="sn-error__logo"
-            aria-label="SnappyShops home"
+            aria-label="Snapyshops home"
           >
             <Image
               src={MARKETPLACE_MASCOT}
-              alt="SnappyShops"
+              alt="Snapyshops"
               width={101}
               height={129}
               unoptimized

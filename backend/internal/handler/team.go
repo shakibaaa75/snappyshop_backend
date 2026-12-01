@@ -420,7 +420,7 @@ func (h Teams) change(ctx context.Context, t *team.Team, actor string, g team.Gr
 			return e
 		}
 		link := strings.TrimRight(h.Frontend, "/") + "/team-invitation#" + t.Store + "." + token
-		if e = h.Mail.Send(ctx, invite.Email, "Join a SnappyShop store", "<p>You have been invited to a store team.</p><p><a href=\""+html.EscapeString(link)+"\">Accept invitation</a></p><p>This link expires in 72 hours.</p>", "Accept your invitation within 72 hours: "+link); e != nil {
+		if e = h.Mail.Send(ctx, invite.Email, "Join a Snapyshops store", "<h2>Join your store team</h2><p>You have been invited as <strong>"+html.EscapeString(invite.Grant.Role)+"</strong>. Open the invitation and use the email address that received this message. Your assigned role controls which store tools you can use.</p><p><a href=\""+html.EscapeString(link)+"\">Accept invitation</a></p><p>This link expires in 72 hours.</p>", "You have been invited as "+invite.Grant.Role+". Sign in with the address that received this email. This invitation can be used once. Accept within 72 hours: "+link); e != nil {
 			return apperr.New(503, "DELIVERY_FAILED", "Invitation saved. Resend it to retry email delivery.")
 		}
 		return nil

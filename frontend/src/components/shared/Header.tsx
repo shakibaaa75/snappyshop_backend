@@ -82,7 +82,7 @@ function SearchBoxFallback({ className }: { className?: string }) {
     <div className={cn("relative", className)} aria-hidden>
       <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
       <div className={cn(inputClass, "flex items-center text-slate-500")}>
-        Search ShopBD
+        Search Snapyshops
       </div>
     </div>
   );
@@ -511,7 +511,7 @@ function MarketplaceHeader({
     <Image
       src={MARKETPLACE_LOGO}
       unoptimized
-      alt="SnappyShop"
+      alt="Snapyshops"
       width={434}
       height={145}
       priority

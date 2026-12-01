@@ -355,8 +355,8 @@ func (s *PasswordResetService) commitPassword(ctx context.Context, u *models.Use
 	u.PasswordHash, u.CredentialVersion, u.PasswordChangedAt = hash, version, &at
 	if s.mail != nil {
 		send := func(ctx context.Context) error {
-			body := "Your SnappyShop password was updated. If you did not make this change, recover your account immediately and contact support."
-			return s.mail.Send(ctx, u.Email, "Your SnappyShop password was updated", "<p>"+body+"</p>", body)
+			body := "Your Snapyshops password was updated. If you did not make this change, recover your account immediately and contact support."
+			return s.mail.Send(ctx, u.Email, "Your Snapyshops password was updated", "<p>"+body+"</p>", body)
 		}
 		if s.queue != nil && s.queue.Enqueue(jobs.Job{Name: "password-change-notification", Run: send, MaxAttempts: 4, Backoff: s.retryBackoff, Timeout: 20 * time.Second}) {
 			return nil
@@ -426,17 +426,13 @@ func (s *PasswordResetService) redeemCode(ctx context.Context, u *models.User, c
 }
 
 func (s *PasswordResetService) sendEmail(ctx context.Context, to, code string) error {
-	subject := "Reset your ShopBD password"
+	subject := "Reset your Snapyshops password"
 	text := fmt.Sprintf(
 		"Hello,\r\n\r\n"+
 			"Your password reset code is: %s\r\n\r\n"+
 			"This code expires in 5 minutes. If you didn't request this, you can ignore this email.\r\n\r\n"+
-			"— ShopBD", code)
-	html := fmt.Sprintf(`<div style="font-family:Arial,sans-serif;max-width:420px;margin:0 auto;padding:24px;color:#111">
-<p style="font-size:16px;margin:0 0 16px">Use this code to reset your ShopBD password:</p>
-<p style="font-size:32px;font-weight:700;letter-spacing:8px;margin:0 0 16px">%s</p>
-<p style="font-size:14px;color:#555;margin:0">It expires in 5 minutes. If you didn't request this, you can ignore this email.</p>
-</div>`, code)
+			"— Snapyshops", code)
+	html := mailer.CodeBody(subject, "Enter the code on the password reset screen, then choose a new password.", code, "5 minutes")
 	return s.mail.Send(ctx, to, subject, html, text)
 }
 

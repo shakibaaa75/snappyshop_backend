@@ -118,12 +118,12 @@ func (s *AuthService) sendWelcome(ctx context.Context, u *models.User) {
 	seller := u.Role == models.RoleSeller
 
 	if s.notifs != nil {
-		title, body := "Welcome to ShopBD!", "Your account is ready. Browse stores, place orders and track them from My orders. Once an order is delivered you can leave a review."
+		title, body := "Welcome to Snapyshops!", "Your account is ready. Browse stores, place orders and track them from My orders. Once an order is delivered you can leave a review."
 		if seller {
 			body = "Your seller account is ready. Set up your store, add your products and start selling. We will notify you here when you get orders and reviews."
 		}
 		if first != "" {
-			title = "Welcome to ShopBD, " + first + "!"
+			title = "Welcome to Snapyshops, " + first + "!"
 		}
 		bg, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 		err := s.notifs.Create(bg, &models.Notification{
@@ -156,32 +156,32 @@ func welcomeEmail(first string, seller bool, siteURL string) (subject, htmlBody,
 	if first != "" {
 		hello = "Hi " + first + ","
 	}
-	intro := "Thanks for joining ShopBD. Your account is ready: browse stores, place orders and track every delivery from My orders. After an order arrives you can leave a review to help other shoppers."
+	intro := "Thanks for joining Snapyshops. Your account is ready: browse stores, place orders and track every delivery from My orders. After an order arrives you can leave a review to help other shoppers."
 	button, link := "Start shopping", siteURL
 	if seller {
-		intro = "Thanks for joining ShopBD as a seller. Your account is ready: add your products, design your store and start selling. We will let you know as soon as you get your first order or review."
+		intro = "Thanks for joining Snapyshops as a seller. Your account is ready: add your products, design your store and start selling. We will let you know as soon as you get your first order or review."
 		button, link = "Open your dashboard", ""
 		if siteURL != "" {
 			link = siteURL + "/seller/dashboard"
 		}
 	}
-	subject = "Welcome to ShopBD"
+	subject = "Welcome to Snapyshops"
 
 	textBody = hello + "\r\n\r\n" + intro + "\r\n\r\n"
 	if link != "" {
 		textBody += button + ": " + link + "\r\n\r\n"
 	}
-	textBody += "— ShopBD"
+	textBody += "— Snapyshops"
 
 	btn := ""
 	if link != "" {
 		btn = fmt.Sprintf(`<p style="margin:24px 0 0"><a href="%s" style="display:inline-block;background:#0C68F6;color:#ffffff;text-decoration:none;font-size:14px;font-weight:bold;padding:12px 22px;border-radius:999px">%s</a></p>`, html.EscapeString(link), button)
 	}
 	htmlBody = fmt.Sprintf(`<div style="font-family:Arial,Helvetica,sans-serif;max-width:480px;margin:0 auto;padding:24px;color:#17233a">
-<h1 style="font-size:22px;margin:0 0 12px">Welcome to ShopBD</h1>
+<h1 style="font-size:22px;margin:0 0 12px">Welcome to Snapyshops</h1>
 <p style="font-size:15px;line-height:1.6;margin:0 0 12px">%s</p>
 <p style="font-size:15px;line-height:1.6;margin:0">%s</p>%s
-<p style="font-size:12px;color:#8a94a6;margin:28px 0 0">You are receiving this email because you created a ShopBD account. Please do not reply to this message.</p>
+<p style="font-size:12px;color:#8a94a6;margin:28px 0 0">You are receiving this email because you created a Snapyshops account. Please do not reply to this message.</p>
 </div>`, html.EscapeString(hello), html.EscapeString(intro), btn)
 	return subject, htmlBody, textBody
 }

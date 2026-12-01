@@ -68,7 +68,7 @@ export function TrustBar({ ctx, section }: { ctx: Ctx; section: HomeSection }) {
     items.push({
       icon: BadgeCheck,
       title: "Verified seller",
-      text: "Identity checked by ShopBD",
+      text: "Identity checked by Snapyshops",
     });
   }
   if (d.showPaymentBadges && d.paymentMethods.length > 0) {

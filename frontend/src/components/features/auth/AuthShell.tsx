@@ -24,7 +24,7 @@ export function AuthBrand() {
       <Image
         src={MARKETPLACE_LOGO}
         unoptimized
-        alt="SnappyShop"
+        alt="Snapyshops"
         width={434}
         height={145}
         priority

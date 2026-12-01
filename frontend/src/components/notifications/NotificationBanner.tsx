@@ -39,7 +39,7 @@ export function NotificationBanner() {
   const more = unread.length - shown.length;
 
   return (
-    <section aria-label="Notifications from ShopBD" className="space-y-2">
+    <section aria-label="Notifications from Snapyshops" className="space-y-2">
       {shown.map((n) => (
         <NotificationCard
           key={n.id}

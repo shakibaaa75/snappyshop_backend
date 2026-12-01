@@ -422,7 +422,7 @@ export function SellerOnboardingWizard() {
                       control={form.control}
                       name="storeSlug"
                       label="Unique store URL"
-                      hint={`shopbd.com/store/${storeSlug || "your-store"}`}
+                      hint={`snapyshops.com/store/${storeSlug || "your-store"}`}
                     />
                   </div>
                 </div>
@@ -496,7 +496,7 @@ export function SellerOnboardingWizard() {
                   <div className="flex gap-3 rounded-xl bg-accent/5 p-4">
                     <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-accent" />
                     <p className="text-sm text-muted-foreground">
-                      Our team reviews every seller to keep ShopBD trusted.
+                      Our team reviews every seller to keep Snapyshops trusted.
                       Business sellers add their trade license below.
                     </p>
                   </div>

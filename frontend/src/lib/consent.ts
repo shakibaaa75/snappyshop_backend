@@ -11,7 +11,7 @@
  * Rules, in order:
  *   1. A browser privacy signal (Global Privacy Control or Do Not Track) always
  *      means "no" - no pixels, no device ID, no banner.
- *   2. If the seller left "Ask visitors for consent" ON (the default), the
+ *   2. If the seller left explicit opt-in ON, the
  *      visitor must press Accept first.
  *   3. If the seller turned it OFF, tracking is allowed (the seller takes that
  *      responsibility for their market), except for rule 1.
@@ -20,6 +20,7 @@
 export type ConsentChoice = "granted" | "denied" | "unset";
 
 const PREFIX = "sbd_consent:";
+const temporaryChoices = new Map<string, ConsentChoice>();
 const listeners = new Set<() => void>();
 
 function key(storeSlug: string) {
@@ -48,11 +49,12 @@ export function getConsent(storeSlug: string): ConsentChoice {
     const v = localStorage.getItem(key(storeSlug));
     return v === "granted" || v === "denied" ? v : "unset";
   } catch {
-    return "unset"; // storage blocked: behave as "not answered"
+    return temporaryChoices.get(storeSlug) ?? "unset";
   }
 }
 
 export function setConsent(storeSlug: string, choice: "granted" | "denied" | "unset") {
+  temporaryChoices.set(storeSlug, choice);
   try {
     if (choice === "unset") localStorage.removeItem(key(storeSlug));
     else localStorage.setItem(key(storeSlug), choice);
@@ -66,8 +68,10 @@ export function setConsent(storeSlug: string, choice: "granted" | "denied" | "un
 
 export function subscribeConsent(cb: () => void) {
   listeners.add(cb);
+  window.addEventListener("storage", cb);
   return () => {
     listeners.delete(cb);
+    window.removeEventListener("storage", cb);
   };
 }
 
@@ -97,7 +101,7 @@ function recompute() {
     runtime.allowed = false;
     return;
   }
-  runtime.allowed = cfg.requireConsent ? runtime.choice === "granted" : true;
+  runtime.allowed = cfg.requireConsent ? runtime.choice === "granted" : runtime.choice !== "denied";
 }
 
 /** Called by <TrackingProvider> once the store's config is loaded. */

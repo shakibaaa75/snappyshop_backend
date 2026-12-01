@@ -291,7 +291,7 @@ async function customDomain(req: NextRequest, host: string) {
     return plainPage(
       404,
       "This domain is not connected to a store",
-      "If this is your domain, finish connecting it in your ShopBD seller settings.",
+      "If this is your domain, finish connecting it in your Snapyshops seller settings.",
     );
   }
 

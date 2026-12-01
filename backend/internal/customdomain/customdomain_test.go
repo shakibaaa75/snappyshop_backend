@@ -141,8 +141,8 @@ func TestCheckRouting(t *testing.T) {
 
 	// CNAME to the platform target (case and trailing dot ignored).
 	c := &Checker{
-		Resolver:    fakeResolver{txt: owned, cname: map[string]string{domain: "Stores.ShopBD.com."}},
-		CNAMETarget: "stores.shopbd.com",
+		Resolver:    fakeResolver{txt: owned, cname: map[string]string{domain: "Stores.Snapyshops.com."}},
+		CNAMETarget: "stores.snapyshops.com",
 	}
 	if r := c.Check(context.Background(), domain, "t"); !r.Routed || !r.Owned {
 		t.Errorf("CNAME match: %+v", r)
@@ -160,7 +160,7 @@ func TestCheckRouting(t *testing.T) {
 	// Points somewhere else: owned but not routed.
 	c = &Checker{
 		Resolver:    fakeResolver{txt: owned, hosts: map[string][]string{domain: {"203.0.113.9"}}},
-		CNAMETarget: "stores.shopbd.com",
+		CNAMETarget: "stores.snapyshops.com",
 		IPs:         []string{"198.51.100.7"},
 	}
 	if r := c.Check(context.Background(), domain, "t"); r.Routed || !r.Owned {

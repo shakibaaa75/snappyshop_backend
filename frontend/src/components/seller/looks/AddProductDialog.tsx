@@ -190,7 +190,7 @@ export function AddProductDialog({
             <div>
               <p className="mb-4 rounded-xl bg-muted/50 p-3 text-xs text-muted-foreground">
                 This creates a normal product. It is published in your store and
-                on the ShopBD marketplace, then connected to this look. It
+                on the Snapyshops marketplace, then connected to this look. It
                 counts toward your plan&apos;s product limit.
               </p>
               <ProductForm

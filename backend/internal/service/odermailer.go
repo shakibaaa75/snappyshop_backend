@@ -30,19 +30,19 @@ func orderEmailCopyFor(st models.OrderStatus, number string) (orderEmailCopy, bo
 		return orderEmailCopy{
 			Subject: fmt.Sprintf("Your order %s is confirmed", number),
 			Heading: "Your order is confirmed",
-			Intro:   "the seller has confirmed your order and is getting it ready.",
+			Intro:   "the seller has confirmed your order and is preparing it for dispatch. Please check the items and delivery address below.",
 		}, true
 	case models.OrderShipped:
 		return orderEmailCopy{
 			Subject: fmt.Sprintf("Your order %s is on its way", number),
 			Heading: "Your order has been shipped",
-			Intro:   "your order has been handed to the courier and is on its way to you.",
+			Intro:   "your parcel is with the courier. Keep your order number handy when asking the seller about delivery.",
 		}, true
 	case models.OrderDelivered:
 		return orderEmailCopy{
 			Subject: fmt.Sprintf("Your order %s has been delivered", number),
 			Heading: "Your order has been delivered",
-			Intro:   "your order is marked as delivered. Thank you for shopping with us!",
+			Intro:   "your order is marked as delivered. If an item is missing or damaged, contact the seller with the order number below.",
 		}, true
 	}
 	// pending / cancelled: no email.
@@ -77,15 +77,7 @@ type orderEmailData struct {
 	Payment  string
 }
 
-var orderEmailTpl = template.Must(template.New("order-email").Parse(`<!doctype html>
-<html>
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head>
-<body style="margin:0;background:#f5f5f4;font-family:Arial,Helvetica,sans-serif;color:#1c1917;">
-<table width="100%" cellpadding="0" cellspacing="0" style="background:#f5f5f4;padding:24px 0;">
-<tr><td align="center">
-<table width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;background:#ffffff;border-radius:12px;">
-<tr><td style="padding:28px;">
-  <h1 style="margin:0 0 8px;font-size:22px;">{{.Heading}}</h1>
+var orderEmailTpl = template.Must(template.New("order-email").Parse(`  <h1 style="margin:0 0 8px;font-size:22px;">{{.Heading}}</h1>
   <p style="margin:0 0 18px;color:#57534e;font-size:14px;line-height:1.6;">Hi {{.Name}}, {{.Intro}}</p>
   <p style="margin:0 0 16px;font-size:14px;">Order number: <strong>{{.Number}}</strong></p>
 
@@ -105,13 +97,7 @@ var orderEmailTpl = template.Must(template.New("order-email").Parse(`<!doctype h
   <p style="margin:20px 0 4px;font-size:13px;color:#57534e;">Delivery address</p>
   <p style="margin:0 0 12px;font-size:14px;line-height:1.5;">{{.Address}}</p>
   <p style="margin:0;font-size:13px;color:#57534e;">Payment: {{.Payment}}</p>
-</td></tr>
-</table>
-<p style="margin:16px 0 0;font-size:12px;color:#a8a29e;">You received this email because you placed an order. Please do not reply to this message.</p>
-</td></tr>
-</table>
-</body>
-</html>`))
+`))
 
 // zoneLabel is the customer-facing name of a delivery zone, or "" for orders
 // that have none (placed before Delivery Settings existed).

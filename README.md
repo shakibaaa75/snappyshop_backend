@@ -1,4 +1,4 @@
-# ShopBD - full stack for one VPS
+# Snapyshops - full stack for one VPS
 
 ```
 frontend/   Next.js storefront + seller/admin UI   (Dockerfile inside)

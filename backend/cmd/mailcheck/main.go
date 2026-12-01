@@ -47,9 +47,9 @@ func main() {
 	m := mailer.NewSender(cfg)
 	ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
 	defer cancel()
-	err := m.Send(ctx, os.Args[1], "ShopBD email check",
-		"<p>This is a test email from ShopBD. Your SMTP settings work.</p>",
-		"This is a test email from ShopBD. Your SMTP settings work.\r\n")
+	err := m.Send(ctx, os.Args[1], "Snapyshops email check",
+		"<p>This is a test email from Snapyshops. Your SMTP settings work.</p>",
+		"This is a test email from Snapyshops. Your SMTP settings work.\r\n")
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "FAILED:", err)
 		os.Exit(1)

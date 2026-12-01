@@ -115,7 +115,7 @@ func newCDEnv() *cdEnv {
 	}
 	e.svc = NewCustomDomainService(e.repo, fakeSlugs{"s1": "alpha", "s2": "beta"}, e.chk, CustomDomainConfig{
 		PlatformHosts: []string{"shopbd.com"},
-		CNAMETarget:   "stores.shopbd.com.",
+		CNAMETarget:   "stores.snapyshops.com.",
 		IPs:           []string{"198.51.100.7"},
 		AskToken:      "secret",
 	})
@@ -170,7 +170,7 @@ func TestSetStartsPendingWithRecords(t *testing.T) {
 	if txt == nil || txt.Name != "_shopbd-verify.shop.brand.com" || txt.Purpose != "ownership" {
 		t.Errorf("TXT record wrong: %+v", txt)
 	}
-	if cname == nil || cname.Value != "stores.shopbd.com" {
+	if cname == nil || cname.Value != "stores.snapyshops.com" {
 		t.Errorf("CNAME record wrong (trailing dot must go): %+v", cname)
 	}
 	if a == nil || a.Value != "198.51.100.7" {

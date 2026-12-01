@@ -245,7 +245,7 @@ func (s *FeatureService) Checkout(ctx context.Context, in FeatureCheckoutInput) 
 
 	name := strings.TrimSpace(in.SellerName)
 	if name == "" {
-		name = "ShopBD Seller"
+		name = "Snapyshops Seller"
 	}
 	email := strings.TrimSpace(in.SellerEmail)
 	if email == "" {
@@ -259,7 +259,7 @@ func (s *FeatureService) Checkout(ctx context.Context, in FeatureCheckoutInput) 
 		FailURL:       s.callback(FeatureCallbackFailPath),
 		CancelURL:     s.callback(FeatureCallbackCancelPath),
 		IPNURL:        s.callback(FeatureIPNPath),
-		ProductName:   "ShopBD " + fi.Name + " (one-time)",
+		ProductName:   "Snapyshops " + fi.Name + " (one-time)",
 		CustomerName:  name,
 		CustomerEmail: email,
 	})

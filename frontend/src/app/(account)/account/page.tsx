@@ -30,7 +30,7 @@ export default function AccountHome() {
           </h1>
         )}
         <p className="mt-1 text-sm text-neutral-500">
-          Your ShopBD buyer profile is being built step by step.
+          Your Snapyshops buyer profile is being built step by step.
         </p>
       </div>
 

@@ -31,7 +31,7 @@ const groups = [
     ],
   },
   {
-    title: "About Snappy",
+    title: "About Snapyshops",
     links: [
       ["Our marketplace", "/about"],
       ["Discover looks", "/looks"],
@@ -68,7 +68,7 @@ export function Footer() {
           ))}
         </nav>
         <div className={styles.legal}>
-          <span>© {new Date().getFullYear()} Snappy</span>
+          <span>© {new Date().getFullYear()} Snapyshops</span>
           <Link href="/terms">Terms of use</Link>
           <Link href="/privacy">Privacy policy</Link>
           <Link href="/cookie-policy">Cookie policy</Link>

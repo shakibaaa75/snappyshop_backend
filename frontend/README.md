@@ -1,4 +1,4 @@
-# ShopBD storefront (Next.js 15)
+# Snapyshops storefront (Next.js 15)
 
 Multi-vendor marketplace frontend: Next.js App Router, TypeScript, Tailwind v4.
 It talks to the separate **Go API** (`API_INTERNAL_URL`) - that API is not part

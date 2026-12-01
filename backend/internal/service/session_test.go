@@ -723,7 +723,7 @@ func TestNewDeviceSignInSendsSecurityNotification(t *testing.T) {
 	mac := &device{ua: uaMacChrome, ip: "103.10.1.5", location: "Dhaka, Bangladesh"}
 	f.register(t, mac, "nadia@example.com")
 	const title = "New sign-in to your account"
-	const subject = "New sign-in to your ShopBD account"
+	const subject = "New sign-in to your Snapyshops account"
 	if containsStr(f.notifs.titles(), title) || containsStr(f.mail.subjects(), subject) {
 		t.Fatal("sign-up must not raise a new-device alert")
 	}

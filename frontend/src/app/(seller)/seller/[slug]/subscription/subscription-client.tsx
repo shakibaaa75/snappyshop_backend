@@ -385,8 +385,8 @@ export default function SubscriptionClient() {
               {statusText}
               {data?.source && data.source !== "payment" && isActive
                 ? data.source === "admin_free"
-                  ? ". Provided free by ShopBD."
-                  : ". Assigned by ShopBD."
+                  ? ". Provided free by Snapyshops."
+                  : ". Assigned by Snapyshops."
                 : ""}
             </p>
           </div>
