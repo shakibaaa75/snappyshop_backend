@@ -41,34 +41,33 @@ const R2_PUBLIC = (process.env.NEXT_PUBLIC_R2_PUBLIC_URL ?? "").replace(
 
 const heroVideo = (fileName: string) =>
   R2_PUBLIC ? `${R2_PUBLIC}/banner_video/${fileName}` : undefined;
-
 const heroSlides: HeroSlide[] = [
   {
-    image: "/herogg.jpg",
-    video: heroVideo("hero_two.mp4"),
+    image:
+      "https://cdn.snapyshops.com/banner_video/Floating%20marketplace%20laptop%20in%20pastel%20sky.png",
     title: ["Discover Unique Finds", "from Local Sellers"],
     text: "Explore fashion, home, beauty and more.",
     primary: { label: "View all products", href: "/products" },
     secondary: { label: "Explore Sellers", href: "/sellers" },
   },
   {
-    image: "/hero/hero-deals.jpg",
-    video: heroVideo("hero_one.mp4"),
+    image:
+      "https://cdn.snapyshops.com/banner_video/Scarlet%20shopping%20cart%2C%20curated%20finds.png",
     title: ["Big Savings,", "Every Single Day"],
     text: "Hand-picked discounts from verified sellers.",
     primary: { label: "See Deals", href: "#home-deals" },
     secondary: { label: "Top Selling", href: "/products?sort=top_selling" },
   },
   {
-    image: "/hero/hero-new.jpg",
-    video: heroVideo("hero_three.mp4"),
+    image:
+      "https://cdn.snapyshops.com/banner_video/Voxel%20woman%20in%20a%20pink-tiled%20courtyard.png",
     title: ["Fresh Styles,", "Just Arrived"],
     text: "Be the first to shop the newest products from local sellers.",
     primary: { label: "Shop New Arrivals", href: "/products?sort=newest" },
   },
   {
-    image: "/hero/hero-seller.jpg",
-    video: heroVideo("hero_four.mp4"),
+    image:
+      "https://cdn.snapyshops.com/banner_video/Vintage%20CRT%20in%20a%20wildflower%20meadow.png",
     title: ["Start Your Own", "Online Store"],
     text: "Open your free store and reach buyers across Bangladesh.",
     primary: { label: "Start Selling", href: "/seller/setup" },

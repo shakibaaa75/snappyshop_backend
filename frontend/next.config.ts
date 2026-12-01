@@ -1,15 +1,11 @@
 import type { NextConfig } from "next";
 
-// API origin used by the /api/v1 rewrite (custom domains and `next start`
-// without Caddy call the API on their own host). This is read at BUILD time,
-// so pass API_INTERNAL_URL as a build arg (docker-compose.yml does).
+// Docker passes API_INTERNAL_URL at build time.
 const API = (process.env.API_INTERNAL_URL ?? "http://localhost:8080").replace(
   /\/+$/,
   "",
 );
 
-// Hosts next/image may load from. The R2 host comes from the env var when it
-// is set, and the current bucket is always included as a safe default.
 const r2Host = (() => {
   try {
     return new URL(process.env.NEXT_PUBLIC_R2_PUBLIC_URL ?? "").hostname;
@@ -31,14 +27,13 @@ const imageHosts = [
 ];
 
 const nextConfig: NextConfig = {
-  // Self-contained server bundle for the Docker image (see Dockerfile).
   output: "standalone",
-  poweredByHeader: false, // hide "X-Powered-By: Next.js"
-  productionBrowserSourceMaps: false, // keep source maps private
+  poweredByHeader: false,
+  productionBrowserSourceMaps: false,
 
   images: {
     remotePatterns: imageHosts.map((hostname) => ({
-      protocol: "https" as const,
+      protocol: "https",
       hostname,
       pathname: "/**",
     })),
@@ -62,7 +57,6 @@ const nextConfig: NextConfig = {
             key: "Permissions-Policy",
             value: "camera=(), microphone=(), geolocation=(self)",
           },
-          // Only meaningful over HTTPS; browsers ignore it on http://localhost.
           {
             key: "Strict-Transport-Security",
             value: "max-age=63072000; includeSubDomains",
