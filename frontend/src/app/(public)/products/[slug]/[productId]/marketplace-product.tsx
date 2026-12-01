@@ -7,6 +7,7 @@ import {
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
+import { isMarketplaceCdnPhoto, marketplacePhoto } from "@/lib/cdn";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Heart } from "lucide-react";
 import {
@@ -177,7 +178,8 @@ export default function MarketplaceProduct({
           <div className="relative grid aspect-square place-items-center overflow-hidden rounded-[14px] border border-[#e1e4df] bg-[#f5f5f6] text-[#505651]">
             {pictures[photo] ? (
               <Image
-                src={pictures[photo]}
+                src={marketplacePhoto(pictures[photo])}
+                unoptimized={isMarketplaceCdnPhoto(marketplacePhoto(pictures[photo]))}
                 alt={product.name}
                 fill
                 priority
@@ -219,7 +221,8 @@ export default function MarketplaceProduct({
                   className="relative aspect-square flex-none basis-[70px] overflow-hidden rounded-[9px] border-2 border-transparent bg-[#f5f5f6] aria-pressed:border-[#0C68F6] max-[740px]:basis-16"
                 >
                   <Image
-                    src={url}
+                    src={marketplacePhoto(url)}
+                    unoptimized={isMarketplaceCdnPhoto(marketplacePhoto(url))}
                     alt=""
                     fill
                     sizes="80px"
