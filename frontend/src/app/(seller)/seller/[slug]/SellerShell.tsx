@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { notFound, useParams, usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   BarChart3,
@@ -36,6 +36,8 @@ import {
   NotificationDrawer,
   OPEN_NOTIFICATIONS_EVENT,
 } from "@/components/seller/NotificationDrawer";
+import { useActiveMembership, useOwnerWorkspace } from "@/components/seller/store-workspace";
+import { sections } from "@/lib/api/team";
 import { MARKETPLACE_THEME } from "@/lib/marketplace-theme";
 
 type NavItem = { href: string; label: string; icon: LucideIcon };
@@ -88,6 +90,22 @@ const moreLinks = (slug: string): NavItem[] => [
   },
   { href: `/seller/${slug}/settings`, label: "Settings", icon: Settings },
 ];
+
+function useSellerLinks(slug: string) {
+  const owner = useOwnerWorkspace();
+  const store = useActiveMembership();
+  const main = mainLinks(slug);
+  const more = moreLinks(slug);
+  if (owner) return {main, more};
+  const destinations = (store ? sections(store) : []).map(([section, label]) => ({
+    href: `/seller/${slug}/${section}`, label, icon: Settings,
+  }));
+  const visible = (item: NavItem) => destinations.some(link => link.href === item.href);
+  return {
+    main: main.filter(visible),
+    more: [...more.filter(visible), ...destinations.filter(link => link.href.includes("/settings/"))],
+  };
+}
 
 function isActive(pathname: string, href: string, slug: string) {
   if (pathname === href) return true;
@@ -162,6 +180,7 @@ function UserMenu({
 }) {
   const [open, setOpen] = useState(false);
   const [imgFailed, setImgFailed] = useState(false);
+  const owner = useOwnerWorkspace();
   const showLogo = !!logoUrl && !imgFailed;
   const initial = (name || email || "S").trim().charAt(0).toUpperCase();
 
@@ -223,11 +242,11 @@ function UserMenu({
               <ExternalLink className="h-4 w-4" /> View store
             </a>
             <Link
-              href={`/seller/${slug}/settings`}
+              href={owner ? `/seller/${slug}/settings` : "/account"}
               onClick={() => setOpen(false)}
               className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm text-foreground transition hover:bg-muted"
             >
-              <Settings className="h-4 w-4" /> Settings
+              <Settings className="h-4 w-4" /> {owner ? "Settings" : "My account"}
             </Link>
             <button
               type="button"
@@ -326,6 +345,7 @@ function Rail({
   onHover: (href: string) => void;
   onLogout: () => void;
 }) {
+  const links = useSellerLinks(slug);
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col items-center gap-1.5 rounded-2xl border border-border bg-card p-1.5">
@@ -338,7 +358,7 @@ function Rail({
         />
       </div>
       <div className="flex flex-col items-center gap-1.5 rounded-2xl border border-border bg-card p-1.5">
-        {mainLinks(slug).map((l) => (
+        {links.main.map((l) => (
           <RailButton
             key={l.href}
             item={l}
@@ -348,7 +368,7 @@ function Rail({
         ))}
       </div>
       <div className="flex flex-col items-center gap-1.5 rounded-2xl border border-border bg-card p-1.5">
-        {moreLinks(slug).map((l) => (
+        {links.more.map((l) => (
           <RailButton
             key={l.href}
             item={l}
@@ -412,6 +432,7 @@ function MobileMenu({
   onHover: (href: string) => void;
   onLogout: () => void;
 }) {
+  const links = useSellerLinks(slug);
   const [open, setOpen] = useState(false);
   useEffect(() => {
     const openMenu = () => {
@@ -487,7 +508,7 @@ function MobileMenu({
               </p>
             </div>
             <nav className="flex-1 space-y-1 overflow-y-auto p-3">
-              {[...mainLinks(slug), ...moreLinks(slug)]
+              {[...links.main, ...links.more]
                 .filter((l) => !isNotifications(l))
                 .map((l) => {
                   const active = isActive(pathname, l.href, slug);
@@ -574,8 +595,10 @@ export function SellerShell({
   children: React.ReactNode;
   initialMe: AuthUser;
 }) {
-  const params = useParams<{ slug: string }>();
-  const urlSlug = params?.slug ?? "";
+  const membership = useActiveMembership();
+  const storeSlug = membership?.slug ?? "";
+  const owner = useOwnerWorkspace();
+  const links = useSellerLinks(storeSlug);
   const pathname = usePathname();
   const router = useRouter();
   const qc = useQueryClient();
@@ -591,9 +614,9 @@ export function SellerShell({
 
   // Store logo for the profile avatar (shares the cache with the storefront).
   const { data: store } = useQuery({
-    queryKey: ["public-store", me?.storeSlug],
-    queryFn: () => fetchPublicStore(me!.storeSlug as string),
-    enabled: !!me?.storeSlug,
+    queryKey: ["public-store", storeSlug],
+    queryFn: () => fetchPublicStore(storeSlug),
+    enabled: !!storeSlug,
     staleTime: 60_000,
     retry: false,
   });
@@ -605,44 +628,17 @@ export function SellerShell({
   useEffect(() => {
     if (isLoading) return;
 
-    if (!me) {
+    if (!me || me.id !== initialMe.id) {
       router.replace(
         `/login?next=${encodeURIComponent(
-          pathname || `/seller/${urlSlug}/dashboard`,
+          pathname || `/seller/${storeSlug}/dashboard`,
         )}`,
       );
       return;
     }
-    if (me.role !== "SELLER") {
-      router.replace(me.role === "ADMIN" ? "/admin" : "/account");
-      return;
-    }
-    if (!me.storeSlug) {
-      if (!pathname.endsWith("/setup")) {
-        router.replace("/seller/setup");
-      }
-      return;
-    }
-  }, [me, isLoading, urlSlug, pathname, router]);
+  }, [me, initialMe.id, isLoading, storeSlug, pathname, router]);
 
-  // A seller address that is not the seller's CURRENT one (for example the
-  // one before a shop rename) is invalid: 404, never a redirect to the shop.
-  if (
-    !isLoading &&
-    me?.role === "SELLER" &&
-    me.storeSlug &&
-    urlSlug &&
-    urlSlug !== me.storeSlug
-  ) {
-    notFound();
-  }
-
-  const ready =
-    !isLoading &&
-    !!me &&
-    me.role === "SELLER" &&
-    !!me.storeSlug &&
-    urlSlug === me.storeSlug;
+  const ready = !isLoading && me?.id === initialMe.id && !!storeSlug;
 
   // Close the drawer when a bottom-bar tab (or any link) changes the page.
   useEffect(() => {
@@ -651,10 +647,11 @@ export function SellerShell({
 
   // Any seller page (e.g. a dashboard banner) can ask for the drawer.
   useEffect(() => {
+    if (!owner) return;
     const open = () => setNotifOpen(true);
     window.addEventListener(OPEN_NOTIFICATIONS_EVENT, open);
     return () => window.removeEventListener(OPEN_NOTIFICATIONS_EVENT, open);
-  }, []);
+  }, [owner]);
 
   // Menus and dialogs render in a portal outside this wrapper, so the website
   // colours also go on <body> while the seller area is open.
@@ -665,10 +662,10 @@ export function SellerShell({
   }, []);
 
   // Unread admin messages: blue bubble on the Notifications icon.
-  const { data: notif } = useSellerNotifications(ready);
+  const { data: notif } = useSellerNotifications(ready && owner);
   const unread = notif?.unread ?? 0;
 
-  if (!ready || !me || !me.storeSlug) {
+  if (!ready || !me) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background text-sm text-muted-foreground">
         <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Loading your
@@ -677,10 +674,9 @@ export function SellerShell({
     );
   }
 
-  const storeSlug: string = me.storeSlug;
-
   // Prefetch the likely destination when the user hovers a nav link.
   const prefetch = (href: string) => {
+    if (!owner) return;
     if (href.endsWith("/dashboard")) {
       qc.prefetchQuery({
         staleTime: 30_000,
@@ -765,11 +761,12 @@ export function SellerShell({
       <nav
         aria-label="Seller navigation"
         className={cn(
-          "fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t bg-card px-2 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] lg:hidden",
+          "fixed inset-x-0 bottom-0 z-40 grid auto-cols-fr grid-flow-col border-t bg-card px-2 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] lg:hidden",
         )}
       >
         {(["Dashboard", "Products", "Orders"] as const).map((label) => {
-          const link = mainLinks(storeSlug).find((l) => l.label === label)!;
+          const link = links.main.find((l) => l.label === label);
+          if (!link) return null;
           const active = !notifOpen && isActive(pathname, link.href, storeSlug);
           return (
             <Link
@@ -789,7 +786,7 @@ export function SellerShell({
             </Link>
           );
         })}
-        <button
+        {owner && <button
           type="button"
           aria-haspopup="dialog"
           aria-expanded={notifOpen}
@@ -809,7 +806,7 @@ export function SellerShell({
             <Badge count={unread} />
           </span>
           <span className="truncate">Notifications</span>
-        </button>
+        </button>}
         <MobileMenu
           name={me.name}
           email={me.email}
@@ -823,7 +820,7 @@ export function SellerShell({
         />
       </nav>
 
-      <NotificationDrawer open={notifOpen} onOpenChange={setNotifOpen} />
+      {owner && <NotificationDrawer open={notifOpen} onOpenChange={setNotifOpen} />}
 
       <div className="px-2 pt-2 sm:px-4 sm:pt-4 lg:pl-[136px] lg:pr-6">
         {isDesigner ? (
