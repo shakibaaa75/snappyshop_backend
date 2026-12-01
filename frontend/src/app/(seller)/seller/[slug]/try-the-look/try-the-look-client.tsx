@@ -48,7 +48,7 @@ const WHAT_YOU_GET = [
   "A sticky model photo with a scrolling list of the products worn",
   "Up to 30 products per look, as many looks as you like",
   "Prices and stock update automatically from your products",
-  "Featured on the ShopBD marketplace homepage",
+  "Featured on the Snapyshops marketplace homepage",
 ];
 
 export default function TryTheLookClient() {
@@ -149,7 +149,7 @@ export default function TryTheLookClient() {
               </h2>
               <p className="mt-0.5 text-xs text-emerald-800">
                 {data?.source === "admin_granted"
-                  ? "Provided free by ShopBD."
+                  ? "Provided free by Snapyshops."
                   : "You bought it once, it stays unlocked for your store."}
                 {data?.note ? ` Note: ${data.note}` : ""}
               </p>
@@ -162,7 +162,7 @@ export default function TryTheLookClient() {
       {/* ---------- Turned off by an admin ---------- */}
       {!unlocked && blocked && (
         <Banner tone="warn" icon={Lock}>
-          Access to Try the Look was turned off by ShopBD
+          Access to Try the Look was turned off by Snapyshops
           {data?.note ? `: ${data.note}` : "."} Please contact support.
         </Banner>
       )}

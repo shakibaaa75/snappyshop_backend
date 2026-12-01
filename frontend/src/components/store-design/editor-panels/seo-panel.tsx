@@ -14,7 +14,7 @@ export function SeoPanel({ design, update }: PanelProps) {
     design.seoDescription ||
     design.description ||
     "Your description will appear here.";
-  const url = `shopbd.com/store/${design.storeSlug || "your-store"}`;
+  const url = `snapyshops.com/store/${design.storeSlug || "your-store"}`;
 
   const Label = ({ children }: { children: ReactNode }) => (
     <p className="text-xs font-medium text-muted-foreground">{children}</p>

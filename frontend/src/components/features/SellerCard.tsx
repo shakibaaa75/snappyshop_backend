@@ -125,7 +125,7 @@ export function SellerCard({
         </h3>
 
         <p className="mt-1 line-clamp-2 min-h-[2.1rem] text-xs leading-snug text-muted-foreground">
-          {sells || "Independent seller on ShopBD"}
+          {sells || "Independent seller on Snapyshops"}
         </p>
 
         {stats.length > 0 && (

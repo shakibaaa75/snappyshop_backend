@@ -1,5 +1,5 @@
 /**
- * Site-wide cookie choice for the main ShopBD website (marketplace, accounts,
+ * Site-wide cookie choice for the main Snapyshops website (marketplace, accounts,
  * seller dashboard). Seller stores (/store/...) keep their own per-store choice
  * in lib/consent.ts, because each seller decides which ad pixels they use.
  *
@@ -16,9 +16,10 @@ import { hasPrivacySignal } from "@/lib/consent";
 
 export type SiteConsent = "granted" | "denied" | "unset";
 
+let temporaryChoice: SiteConsent = "unset";
 const KEY = "sbd_site_consent";
 const EVENT = "sbd:site-consent";
-/** Ask again after 12 months. */
+/** Positive preferences expire after 12 months. */
 const MAX_AGE_MS = 365 * 24 * 60 * 60 * 1000;
 
 export function getSiteConsent(): SiteConsent {
@@ -28,18 +29,20 @@ export function getSiteConsent(): SiteConsent {
     const raw = localStorage.getItem(KEY);
     if (!raw) return "unset";
     const { c, t } = JSON.parse(raw) as { c?: string; t?: number };
+    if (c === "denied") return "denied";
     if (typeof t !== "number" || Date.now() - t > MAX_AGE_MS) return "unset";
-    return c === "granted" || c === "denied" ? c : "unset";
+    return c === "granted" ? c : "unset";
   } catch {
-    return "unset"; // storage blocked or corrupted: behave as "not answered"
+    return temporaryChoice;
   }
 }
 
 export function hasSiteConsent(): boolean {
-  return getSiteConsent() === "granted";
+  return typeof window !== "undefined" && getSiteConsent() !== "denied";
 }
 
 export function setSiteConsent(choice: SiteConsent) {
+  temporaryChoice = choice;
   try {
     if (choice === "unset") localStorage.removeItem(KEY);
     else localStorage.setItem(KEY, JSON.stringify({ c: choice, t: Date.now() }));

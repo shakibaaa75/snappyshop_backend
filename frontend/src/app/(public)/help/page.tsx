@@ -126,7 +126,7 @@ const questions: Record<string, string[]> = {
   "Media & Press": ["Press inquiry", "Brand assets"],
   "Legal & Privacy": ["Privacy request", "Legal question"],
   "General Questions": [
-    "About SnappyShop",
+    "About Snapyshops",
     "Features & Services",
     "Something Else",
   ],
@@ -263,13 +263,13 @@ export default function HelpPage() {
     <main className="mx-auto w-full max-w-6xl px-4 py-10 text-black sm:px-8 sm:py-16">
       <div className="text-center">
         <span className="text-sm font-semibold text-[#0C68F6]">
-          SNAPPYSHOP HELP CENTER
+          SNAPYSHOPS HELP CENTER
         </span>
         <h1 className="mt-3 text-3xl font-bold tracking-tight sm:text-5xl">
           How can we help you?
         </h1>
         <p className="mt-4 text-gray-600">
-          Find answers, get support, and connect with the SnappyShop team.
+          Find answers, get support, and connect with the Snapyshops team.
         </p>
         <div className="relative mx-auto mt-8 max-w-2xl">
           <Search

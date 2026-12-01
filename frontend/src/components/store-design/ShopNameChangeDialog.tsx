@@ -165,7 +165,7 @@ export function ShopNameChangeDialog({
             <p className="text-xs leading-5 text-muted-foreground">
               Your shop URL will become{" "}
               <span className="font-mono text-foreground">
-                shopbd.com/store/{finalSlug || "…"}
+                snapyshops.com/store/{finalSlug || "…"}
               </span>
               .
             </p>

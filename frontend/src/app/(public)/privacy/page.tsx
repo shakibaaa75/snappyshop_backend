@@ -3,9 +3,9 @@ import { LegalPage } from "@/components/legal/LegalPage";
 import { privacy } from "@/lib/legal/content";
 
 export const metadata: Metadata = {
-  title: "Privacy Policy | ShopBD",
+  title: "Privacy Policy | Snapyshops",
   description:
-    "How ShopBD collects, uses and protects your personal data.",
+    "How Snapyshops collects, uses and protects your personal data.",
 };
 
 export default function Page() {

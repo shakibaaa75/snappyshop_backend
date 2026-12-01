@@ -147,13 +147,13 @@ export function AccountShell({ children }: { children: ReactNode }) {
         <div className="mx-auto flex max-w-6xl items-center gap-4 px-4 py-3 md:px-6 lg:px-8">
           <Link
             href="/"
-            aria-label="ShopBD home"
+            aria-label="Snapyshops home"
             className={cn("shrink-0 rounded-md", ring)}
           >
             <Image
               src={MARKETPLACE_LOGO}
               unoptimized
-              alt="Snapy"
+              alt="Snapyshops"
               width={434}
               height={145}
               priority

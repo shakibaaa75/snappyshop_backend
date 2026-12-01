@@ -51,7 +51,7 @@ func TestPersonalInfoEndToEnd(t *testing.T) {
 func personalEndToEnd(t *testing.T, store otp.Store) {
 	smtp := smtptest.New(t, "mailer@shopbd.test", "secret")
 	sender := mailer.NewSender(mailer.Config{Host: smtp.Host, Port: smtp.Port,
-		Username: "mailer@shopbd.test", Password: "secret", From: "ShopBD <no-reply@shopbd.test>"})
+		Username: "mailer@shopbd.test", Password: "secret", From: "Snapyshops <no-reply@shopbd.test>"})
 	if !mailer.Configured(sender) {
 		t.Fatal("SMTP sender should count as configured")
 	}

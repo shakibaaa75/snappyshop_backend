@@ -23,7 +23,7 @@ export function IdentityPanel({
   const [renameOpen, setRenameOpen] = useState(false);
   const addressHint = slugLockMessage
     ? slugLockMessage
-    : `shopbd.com/store/${design.storeSlug || "your-store-name"}`;
+    : `snapyshops.com/store/${design.storeSlug || "your-store-name"}`;
 
   return (
     <div className="space-y-5">

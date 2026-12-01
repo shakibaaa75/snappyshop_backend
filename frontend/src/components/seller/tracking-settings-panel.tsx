@@ -237,12 +237,11 @@ export function TrackingSettingsPanel() {
             <span className="text-sm">
               <span className="flex items-center gap-1.5 font-medium">
                 <ShieldCheck className="h-4 w-4 text-emerald-600" />
-                Ask visitors for consent (recommended)
+                Require explicit opt-in
               </span>
               <span className="mt-0.5 block text-xs text-muted-foreground">
-                Shows a banner on your store. Meta and TikTok only load, and
-                repeat visitors are only recognised, after a visitor presses
-                Accept. If you turn this off, pixels load for everyone, so you
+                Visitors can opt in under Privacy choices in your storefront footer. Meta and TikTok only load, and
+                repeat visitors are only recognised, after a visitor opts in. If you turn this off, visitors can still opt out. You
                 are responsible for following the privacy laws in the countries
                 you sell to. Visitors whose browser sends a Do Not Track or
                 Global Privacy Control signal are never tracked either way.

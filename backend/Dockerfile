@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1.7
-# ShopBD Go API - production image.
+# Snapyshops Go API - production image.
 ARG GO_VERSION=1.26
 
 FROM golang:${GO_VERSION}-alpine AS build

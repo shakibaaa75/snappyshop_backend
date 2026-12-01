@@ -534,7 +534,7 @@ func (s *SubscriptionService) Checkout(ctx context.Context, in CheckoutInput) (s
 
 	name := strings.TrimSpace(in.SellerName)
 	if name == "" {
-		name = "ShopBD Seller"
+		name = "Snapyshops Seller"
 	}
 	email := strings.TrimSpace(in.SellerEmail)
 	if email == "" {
@@ -552,7 +552,7 @@ func (s *SubscriptionService) Checkout(ctx context.Context, in CheckoutInput) (s
 		FailURL:       s.callback(CallbackFailPath),
 		CancelURL:     s.callback(CallbackCancelPath),
 		IPNURL:        s.callback(IPNPath),
-		ProductName:   fmt.Sprintf("ShopBD %s (%d months)", planName, quote.Months),
+		ProductName:   fmt.Sprintf("Snapyshops %s (%d months)", planName, quote.Months),
 		CustomerName:  name,
 		CustomerEmail: email,
 	})

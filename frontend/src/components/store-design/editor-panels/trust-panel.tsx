@@ -18,8 +18,8 @@ export function TrustPanel({ design, update, verified }: PanelProps) {
           label="Verified seller badge"
           description={
             verified
-              ? "Your identity has been checked by ShopBD."
-              : "Available after ShopBD verifies your identity."
+              ? "Your identity has been checked by Snapyshops."
+              : "Available after Snapyshops verifies your identity."
           }
           checked={design.showVerifiedBadge && verified}
           onChange={(v) => update({ showVerifiedBadge: v })}
@@ -48,7 +48,7 @@ export function TrustPanel({ design, update, verified }: PanelProps) {
       </Panel>
       <Notice tone="warning">
         Only promise what you can deliver. Verification and review counts come
-        from ShopBD records, and your return policy applies to every order.
+        from Snapyshops records, and your return policy applies to every order.
       </Notice>
     </div>
   );

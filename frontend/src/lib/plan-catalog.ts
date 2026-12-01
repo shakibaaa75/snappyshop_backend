@@ -70,7 +70,7 @@ export const DEFAULT_CATALOG: PlanCatalog = {
       name: "Free",
       blurb: "Start selling today",
       about:
-        "A free store to try ShopBD and make your first sales. You can list products, take orders and run your shop with a limit on products and designs. Upgrade whenever you outgrow it.",
+        "A free store to try Snapyshops and make your first sales. You can list products, take orders and run your shop with a limit on products and designs. Upgrade whenever you outgrow it.",
       popular: false,
       monthlyPrice: 0,
       teamLimit: 0,

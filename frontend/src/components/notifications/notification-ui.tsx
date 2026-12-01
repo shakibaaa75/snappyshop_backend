@@ -371,7 +371,7 @@ export function NotificationPanel({
                 : "You are all caught up"}
             </p>
             <p className="text-xs text-muted-foreground">
-              Messages from the ShopBD team will show up here.
+              Messages from the Snapyshops team will show up here.
             </p>
           </div>
         ) : (

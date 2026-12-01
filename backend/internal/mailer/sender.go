@@ -1,9 +1,5 @@
 package mailer
 
-// This file ADDS a general-purpose sender to the existing mailer package.
-// It reuses the existing Config type and does not touch SendPasswordReset,
-// sendImplicitTLS or NormalizeEmail.
-
 import (
 	"bytes"
 	"context"
@@ -77,6 +73,12 @@ func (s *smtpSender) Send(ctx context.Context, to, subject, htmlBody, textBody s
 		}
 	}
 
+	switch strings.ToLower(from.Name) {
+	case "", "shopbd", "snappyshop", "snappyshops":
+		from.Name = "Snapyshops"
+	}
+	htmlBody = messageBody(subject, htmlBody, textBody)
+	textBody = strings.TrimSpace(textBody) + "\r\n\r\nSnapyshops Help Center: https://snapyshops.com/help"
 	msg, err := buildMessage(*from, rcpt.Address, subject, htmlBody, textBody)
 	if err != nil {
 		return fmt.Errorf("build message: %w", err)

@@ -735,13 +735,13 @@ func (s *AuthService) alertNewDevice(ctx context.Context, u *models.User, rec *m
 
 // newDeviceEmail builds the new sign-in message (HTML + plain text).
 func newDeviceEmail(first, deviceDesc, location, ip string, at time.Time, devicesURL string) (subject, htmlBody, textBody string) {
-	subject = "New sign-in to your ShopBD account"
+	subject = "New sign-in to your Snapyshops account"
 	hello := "Hi there,"
 	if first != "" {
 		hello = "Hi " + first + ","
 	}
 	when := at.UTC().Format("2 Jan 2006, 15:04 MST")
-	intro := "We noticed a sign-in to your ShopBD account from a device we have not seen before."
+	intro := "We noticed a sign-in to your Snapyshops account from a device we have not seen before."
 	advice := "If this was you, no action is needed. If it was not you, sign out of that device and change your password right away."
 
 	var tb strings.Builder
@@ -757,7 +757,7 @@ func newDeviceEmail(first, deviceDesc, location, ip string, at time.Time, device
 	if devicesURL != "" {
 		tb.WriteString("\r\n\r\nReview your devices: " + devicesURL)
 	}
-	tb.WriteString("\r\n\r\n— ShopBD")
+	tb.WriteString("\r\n\r\n— Snapyshops")
 
 	row := func(label, value string) string {
 		return fmt.Sprintf(`<tr><td style="padding:4px 16px 4px 0;color:#8a94a6">%s</td><td style="padding:4px 0">%s</td></tr>`,
@@ -783,7 +783,7 @@ func newDeviceEmail(first, deviceDesc, location, ip string, at time.Time, device
 <p style="font-size:15px;line-height:1.6;margin:0 0 12px">%s</p>
 <table style="font-size:14px;line-height:1.5;border-collapse:collapse;margin:0 0 12px">%s</table>
 <p style="font-size:15px;line-height:1.6;margin:0">%s</p>%s
-<p style="font-size:12px;color:#8a94a6;margin:28px 0 0">You are receiving this email because security alerts are on for your ShopBD account. Please do not reply to this message.</p>
+<p style="font-size:12px;color:#8a94a6;margin:28px 0 0">You are receiving this email because security alerts are on for your Snapyshops account. Please do not reply to this message.</p>
 </div>`, html.EscapeString(hello), html.EscapeString(intro), rows, html.EscapeString(advice), btn)
 	return subject, htmlBody, tb.String()
 }

@@ -1,5 +1,5 @@
 /**
- * ShopBD legal content (English).
+ * Snapyshops legal content (English).
  *
  * HOW TO EDIT
  *  - A body line starting with "- " is shown as a bullet.
@@ -31,13 +31,13 @@ export const LEGAL_META = {
 export const terms: LegalDoc = {
   slug: "terms",
   title: "Terms & Conditions",
-  intro: "Please read these Terms carefully. By visiting ShopBD, creating an account, placing an order, opening a store or buying a subscription, you agree to them.",
+  intro: "Please read these Terms carefully. By visiting Snapyshops, creating an account, placing an order, opening a store or buying a subscription, you agree to them.",
   sections: [
     {
       id: "about",
-      title: "1. About ShopBD and acceptance",
+      title: "1. About Snapyshops and acceptance",
       body: [
-          "ShopBD (“we”, “us”, “the Platform”) is an online multi-vendor marketplace operated by [Your Legal Company Name], Bangladesh. We let independent sellers open online stores and let buyers purchase from them.",
+          "Snapyshops (“we”, “us”, “the Platform”) is an online multi-vendor marketplace operated by [Your Legal Company Name], Bangladesh. We let independent sellers open online stores and let buyers purchase from them.",
           "By using the Platform you confirm that you have read, understood and accepted these Terms, our Privacy Policy, our Cookie Policy and our Return & Refund Policy. If you do not agree, please do not use the Platform.",
         ],
     },
@@ -45,8 +45,8 @@ export const terms: LegalDoc = {
       id: "role",
       title: "2. Our role — we are a marketplace",
       body: [
-          "Sellers are independent businesses. When you buy a product, the sale contract is between you and the Seller, not ShopBD. Sellers are responsible for their product descriptions, prices, stock, quality, packaging, delivery and after-sales service.",
-          "ShopBD provides the technology, payment collection tools, courier tools and a problem-reporting system. We may step in to help resolve disputes, but we do not guarantee any Seller’s products or conduct.",
+          "Sellers are independent businesses. When you buy a product, the sale contract is between you and the Seller, not Snapyshops. Sellers are responsible for their product descriptions, prices, stock, quality, packaging, delivery and after-sales service.",
+          "Snapyshops provides the technology, payment collection tools, courier tools and a problem-reporting system. We may step in to help resolve disputes, but we do not guarantee any Seller’s products or conduct.",
         ],
     },
     {
@@ -88,7 +88,7 @@ export const terms: LegalDoc = {
       id: "subscriptions",
       title: "6. Seller subscriptions",
       body: [
-          "ShopBD offers a Free plan and paid plans (currently Pro and Business). You can buy a paid plan for 1 month, 6 months (10% off) or 12 months (20% off). Your first paid purchase also gets an extra 5% off. Current prices, discounts and features are shown on the subscription page of your seller dashboard and may change for future purchases.",
+          "Snapyshops offers a Free plan and paid plans (currently Pro and Business). You can buy a paid plan for 1 month, 6 months (10% off) or 12 months (20% off). Your first paid purchase also gets an extra 5% off. Current prices, discounts and features are shown on the subscription page of your seller dashboard and may change for future purchases.",
           "Paid plans are billed by actual time used, calculated per minute. If you stop or cancel early, the unused minutes are returned to you. The full rules, formula and examples are in our Return & Refund Policy (Part B), which forms part of these Terms.",
           "Plans set by an admin as a free offer or trial give no access until you claim them, and have no cash value or refund.",
         ],
@@ -109,9 +109,9 @@ export const terms: LegalDoc = {
       id: "ip",
       title: "8. Content and intellectual property",
       body: [
-          "The ShopBD name, logo, design and software belong to us. You may not copy or reuse them without written permission.",
+          "The Snapyshops name, logo, design and software belong to us. You may not copy or reuse them without written permission.",
           "You keep ownership of the content you upload (photos, descriptions, logos). You give us a non-exclusive, worldwide, royalty-free licence to host, display, resize and promote that content on and for the Platform. You promise you have the right to upload it.",
-          "If you believe content on ShopBD infringes your rights, email us at [support@yourdomain.com] with proof and we will review it.",
+          "If you believe content on Snapyshops infringes your rights, email us at [support@yourdomain.com] with proof and we will review it.",
         ],
     },
     {
@@ -119,7 +119,7 @@ export const terms: LegalDoc = {
       title: "9. Suspension, restriction and termination",
       body: [
           "We may warn, restrict, suspend or ban an account, hide a store and its products, or cancel orders if we reasonably believe these Terms were broken, the law was violated, fraud is suspected, or a buyer or the Platform may be harmed.",
-          "A suspended or banned store is not shown publicly. You can stop using ShopBD at any time. Any amount due to you or by you at that time is settled under the Refund Policy and these Terms.",
+          "A suspended or banned store is not shown publicly. You can stop using Snapyshops at any time. Any amount due to you or by you at that time is settled under the Refund Policy and these Terms.",
           "Orders already paid by buyers will be fulfilled or refunded as required to protect buyers.",
         ],
     },
@@ -128,7 +128,7 @@ export const terms: LegalDoc = {
       title: "10. Disclaimer and limit of liability",
       body: [
           "The Platform is provided “as is” and “as available”. We work hard for reliable service but do not promise it will always be uninterrupted or error-free.",
-          "To the fullest extent allowed by law, ShopBD is not liable for Seller conduct, product quality, courier delays, payment-provider outages, or indirect or consequential loss (such as lost profit or lost data). Our total liability to you for any claim is limited to the amount you paid to ShopBD in the 3 months before the claim.",
+          "To the fullest extent allowed by law, Snapyshops is not liable for Seller conduct, product quality, courier delays, payment-provider outages, or indirect or consequential loss (such as lost profit or lost data). Our total liability to you for any claim is limited to the amount you paid to Snapyshops in the 3 months before the claim.",
           "Nothing in these Terms removes any right you have under the Consumer Rights Protection Act 2009 or other mandatory laws of Bangladesh.",
         ],
     },
@@ -136,7 +136,7 @@ export const terms: LegalDoc = {
       id: "indemnity",
       title: "11. Your responsibility (indemnity)",
       body: [
-          "If your content, products or conduct breaks the law or these Terms and this causes a claim, loss or cost to ShopBD, you agree to compensate us for it, including reasonable legal fees.",
+          "If your content, products or conduct breaks the law or these Terms and this causes a claim, loss or cost to Snapyshops, you agree to compensate us for it, including reasonable legal fees.",
         ],
     },
     {
@@ -176,7 +176,7 @@ export const terms: LegalDoc = {
 export const privacy: LegalDoc = {
   slug: "privacy",
   title: "Privacy Policy",
-  intro: "Your privacy matters to us. This policy explains what personal data ShopBD collects, why, who sees it, and the choices you have. We never sell your personal data.",
+  intro: "Your privacy matters to us. This policy explains what personal data Snapyshops collects, why, who sees it, and the choices you have. We never sell your personal data.",
   sections: [
     {
       id: "collect",
@@ -208,7 +208,7 @@ export const privacy: LegalDoc = {
       id: "basis",
       title: "3. Why we are allowed to use it",
       body: [
-          "We use your data to perform our contract with you (orders, accounts, subscriptions), with your consent (ad tracking cookies, marketing emails), to meet legal duties, and for our legitimate interests in security, fraud prevention and improving the service. You can withdraw consent at any time.",
+          "We use your data to perform our contract with you (orders, accounts, subscriptions), with your consent for marketing emails, to meet legal duties, and for our legitimate interests in security, fraud prevention and improving the service. You can withdraw consent at any time.",
         ],
     },
     {
@@ -221,7 +221,7 @@ export const privacy: LegalDoc = {
           "- Payment gateway and mobile-wallet partners (for example SSLCommerz, bKash, Nagad, Rocket and card networks): to take payments and refunds.",
           "- Service providers: cloud hosting and file storage (such as Cloudflare R2), email delivery, and database providers, under confidentiality terms.",
           "- Sign-in providers: Google and Apple, if you choose those options.",
-          "- Advertising platforms (Meta, TikTok) only for stores whose Seller has enabled a pixel and only if you click Accept on the consent banner.",
+          "- Advertising platforms (Meta, TikTok) when pixels are configured and allowed by your privacy choices.",
           "- Authorities and professional advisers, when the law requires or to protect rights, safety or against fraud.",
           "- A buyer of our business, if we merge or are acquired, with the same level of protection.",
           "We do not sell your personal data.",
@@ -232,7 +232,7 @@ export const privacy: LegalDoc = {
       title: "5. Cookies and tracking",
       body: [
           "- Essential cookies keep you signed in, protect forms (security tokens) and remember your cart. These cannot be switched off.",
-          "- Advertising / tracking cookies and a device ID (for example Meta Pixel or TikTok Pixel on a seller’s store) are used only if you click Accept on the banner. If you click Decline, we still count visits in a way that does not track you.",
+          "- Advertising / tracking cookies and a device ID (for example Meta Pixel or TikTok Pixel on a seller’s store) follow your privacy choices. If you turn optional tracking off, we still count visits in a way that does not track you.",
           "- You can change your choice anytime from “Privacy choices” at the bottom of a store page, and you can clear cookies in your browser.",
           "Full details, with the list of cookies we use, are in our Cookie Policy.",
         ],
@@ -261,7 +261,7 @@ export const privacy: LegalDoc = {
     {
       id: "children",
       title: "9. Children",
-      body: ["ShopBD is not for children under 18 without a parent or guardian. We do not knowingly collect data from children. If you believe a child gave us data, contact us and we will delete it."],
+      body: ["Snapyshops is not for children under 18 without a parent or guardian. We do not knowingly collect data from children. If you believe a child gave us data, contact us and we will delete it."],
     },
     {
       id: "transfer",
@@ -325,8 +325,8 @@ export const refund: LegalDoc = {
       id: "a-process",
       title: "A4. How it is handled",
       body: [
-          "1) You report the problem. 2) The Seller and ShopBD review it (usually within 3 working days) and may ask for more proof. 3) If approved, the Seller or courier collects the item (if a return is needed) or we resolve it with a replacement or refund. 4) Your report is marked resolved, rejected or withdrawn, and you are told by notification.",
-          "If the Seller does not respond or you disagree with the result, ShopBD may review the case and make a fair final decision for the order.",
+          "1) You report the problem. 2) The Seller and Snapyshops review it (usually within 3 working days) and may ask for more proof. 3) If approved, the Seller or courier collects the item (if a return is needed) or we resolve it with a replacement or refund. 4) Your report is marked resolved, rejected or withdrawn, and you are told by notification.",
+          "If the Seller does not respond or you disagree with the result, Snapyshops may review the case and make a fair final decision for the order.",
         ],
     },
     {
@@ -410,7 +410,7 @@ export const refund: LegalDoc = {
 export const cookiePolicy: LegalDoc = {
   slug: "cookie-policy",
   title: "Cookie Policy",
-  intro: "This policy explains what cookies and similar technologies ShopBD uses, why, and how you can control them. It should be read with our Privacy Policy.",
+  intro: "This policy explains what cookies and similar technologies Snapyshops uses, why, and how you can control them. It should be read with our Privacy Policy.",
   sections: [
     {
       id: "what",
@@ -427,7 +427,7 @@ export const cookiePolicy: LegalDoc = {
           "- session_token — keeps you signed in. Secure, HttpOnly (scripts cannot read it) and short-lived.",
           "- refresh_token — safely renews your sign-in without asking for your password again. HttpOnly and used only on our sign-in routes.",
           "- oauth_state_google / oauth_state_apple — protects “Sign in with Google / Apple” from forgery. Lasts about 10 minutes and is deleted after use.",
-          "- admin_gate — used only by ShopBD administrators after extra verification.",
+          "- admin_gate — used only by Snapyshops administrators after extra verification.",
           "- Cart, last checkout and onboarding data (stored in your browser) — remember your cart, your latest order result and your store set-up progress so you do not lose them.",
         ],
     },
@@ -447,17 +447,17 @@ export const cookiePolicy: LegalDoc = {
       body: [
           "We and sellers count visits, product views and where visitors came from, so sellers can see how their store performs and we can fix problems.",
           "- sbd_src (session storage) — remembers how you reached the site (for example a link, search or social post) for this visit only. It is cleared when you close the tab.",
-          "- sbd_vid — a random visitor ID that helps count unique visitors. It is used only if you click Accept on the consent banner. If you click Decline, visits are still counted but not linked to you or your device.",
+          "- sbd_vid — a random visitor ID that helps count unique visitors. It is used when optional measurement is enabled. If you turn measurement off, visits are still counted but not linked to you or your device.",
           "- sbd_purchased — stops the same order being counted twice during a visit.",
         ],
     },
     {
       id: "advertising",
-      title: "5. Advertising and tracking cookies (only with your consent)",
+      title: "5. Advertising and tracking cookies",
       body: [
           "A seller may switch on an advertising pixel in their own store, such as Meta (Facebook / Instagram) Pixel or TikTok Pixel. These tools can set their own cookies and tell the advertising company about the pages you view and things you add to the cart or buy, so the seller can measure and show relevant ads.",
-          "- They load only on a store where the seller has enabled them, and only after you click Accept.",
-          "- If you click Decline (or do nothing), they do not load.",
+          "- Configured pixels load by default unless you opt out, send a browser privacy signal, or visit a store that requires explicit opt-in.",
+          "- You can turn them off in Cookie settings or, on a storefront, Privacy choices.",
           "- The advertising company becomes responsible for its own cookies and data. Read their policies at facebook.com and tiktok.com.",
         ],
     },
@@ -472,9 +472,9 @@ export const cookiePolicy: LegalDoc = {
       id: "choices",
       title: "7. Your choices",
       body: [
-          "- Popup: when you first visit ShopBD, a notice at the bottom of the page lets you Accept or Reject optional cookies (analytics, advertising). Rejecting keeps only the essential cookies. We ask again after 12 months.",
-          "- Seller stores: each store shows its own Accept / Decline notice for the ad tools that seller uses.",
-          "- Change your mind: click “Cookie settings” in the footer of ShopBD, or “Privacy choices” at the bottom of a store page, at any time. Withdrawing consent is as easy as giving it.",
+          "- Marketplace: optional tracking is enabled by default. You can disable it in Cookie settings in the footer.",
+          "- Seller stores: your choice is saved separately for each store. Some sellers require you to enable optional tracking before their pixels load.",
+          "- Change your mind: click “Cookie settings” in the footer of Snapyshops, or “Privacy choices” at the bottom of a store page, at any time. Withdrawing consent is as easy as giving it.",
           "- Browser privacy signal: if your browser sends Global Privacy Control or Do Not Track, we treat optional cookies as rejected, even if you press Accept.",
           "- Browser settings: you can block or delete cookies and clear site data in your browser. If you block essential cookies, sign-in, cart and checkout may not work.",
           "- Mobile apps and ad settings: you can also limit ad personalisation in your Google, Meta and TikTok account settings.",

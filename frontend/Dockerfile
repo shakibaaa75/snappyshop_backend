@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1.7
-# ShopBD storefront (Next.js 15, standalone output) - production image.
+# Snapyshops storefront (Next.js 15, standalone output) - production image.
 
 ARG NODE_VERSION=22
 

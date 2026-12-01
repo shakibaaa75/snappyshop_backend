@@ -527,7 +527,7 @@ export function StorePreviewViewport({
             <span className="h-2.5 w-2.5 rounded-full bg-green-400" />
           </div>
           <div className="min-w-0 flex-1 truncate rounded-md bg-white px-3 py-1 text-center text-[11px] text-neutral-500">
-            shopbd.com/store/{design.storeSlug || "your-store"}
+            snapyshops.com/store/{design.storeSlug || "your-store"}
             {mode === "product" ? "/products/1" : ""}
           </div>
           <span className="w-10" />

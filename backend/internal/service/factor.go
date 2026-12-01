@@ -313,8 +313,8 @@ func (s *AuthService) manageReauth(ctx context.Context, u *models.User, sid stri
 			}
 			return apperr.OTPStoreUnavailable()
 		}
-		msg := "Your SnappyShop security settings confirmation code is " + code + ". It expires in five minutes."
-		return s.mail.Send(ctx, u.Email, "Confirm your security settings change", msg, msg)
+		msg := "Your Snapyshops security settings confirmation code is " + code + ". It expires in five minutes. Enter it in Security settings to continue. If this was not you, do not share the code and review Devices & sessions."
+		return s.mail.Send(ctx, u.Email, "Confirm your security settings change", mailer.CodeBody("Confirm your security settings change", "Enter the code in Security settings to approve your request.", code, "five minutes"), msg)
 	}
 	target, e := s.factor.limits.Verify(ctx, p, subject, hash(in.EmailCode), 5)
 	if e != nil && !errors.Is(e, otp.ErrNotFound) && !errors.Is(e, otp.ErrInvalid) && !errors.Is(e, otp.ErrTooManyAttempts) {
@@ -381,7 +381,7 @@ func (s *AuthService) FactorSettings(ctx context.Context, id, sid string, in Fac
 		}
 		seed := randomBase32(20)
 		out.Ticket = s.ticket("enroll", u, sid, seed)
-		uri := "otpauth://totp/SnappyShop:" + url.PathEscape(u.Email) + "?" + url.Values{"secret": {seed}, "issuer": {"SnappyShop"}, "digits": {"6"}, "period": {"30"}, "algorithm": {"SHA1"}}.Encode()
+		uri := "otpauth://totp/Snapyshops:" + url.PathEscape(u.Email) + "?" + url.Values{"secret": {seed}, "issuer": {"Snapyshops"}, "digits": {"6"}, "period": {"30"}, "algorithm": {"SHA1"}}.Encode()
 		png, e := qrcode.Encode(uri, qrcode.Medium, 256)
 		if e != nil {
 			return out, e
@@ -459,7 +459,7 @@ func (s *AuthService) FactorSettings(ctx context.Context, id, sid string, in Fac
 }
 func (s *AuthService) factorNotice(ctx context.Context, u *models.User, action string) {
 	title := "Two-step verification " + action
-	body := "Two-step verification was " + action + " for your SnappyShop account."
+	body := "Two-step verification was " + action + " for your Snapyshops account."
 	if s.notifs != nil {
 		notice, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 		defer cancel()
@@ -471,7 +471,8 @@ func (s *AuthService) factorNotice(ctx context.Context, u *models.User, action s
 		go func() {
 			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 			defer cancel()
-			if e := s.mail.Send(ctx, u.Email, title, body, body); e != nil {
+			details := body + " If you made this change, no action is needed. Otherwise, review your devices and change your password from your account settings."
+			if e := s.mail.Send(ctx, u.Email, title, "", details); e != nil {
 				slog.Warn("two-step email failed", "userId", u.ID)
 			}
 		}()

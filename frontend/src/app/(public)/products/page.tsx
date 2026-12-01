@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { ProductsClient } from "./products-client";
 import { ProductGridSkeleton } from "@/components/features/home/SectionState";
 
-export const metadata: Metadata = { title: "Products · ShopBD" };
+export const metadata: Metadata = { title: "Products · Snapyshops" };
 
 export default function ProductsPage() {
   return (

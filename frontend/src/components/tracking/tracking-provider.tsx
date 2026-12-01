@@ -16,7 +16,7 @@ import { ttqRevokeConsent } from "@/lib/tiktok-pixel";
 import { trackStoreVisit } from "@/lib/tracking";
 import { MetaPixel } from "./meta-pixel";
 import { TikTokPixel } from "./tiktok-pixel";
-import { ConsentBanner } from "./consent-banner";
+import { PrivacyChoicesButton } from "./consent-banner";
 
 declare global {
   interface Window {
@@ -30,11 +30,11 @@ declare global {
  *
  *   <TrackingProvider storeSlug={slug}>{children}</TrackingProvider>
  *
- * It loads that store's own tracking settings, shows the consent banner when
+ * It loads that store's own tracking settings, respects opt-in when
  * the seller asked for one, loads the Meta / TikTok pixels only when allowed,
  * and records the store visit. Nothing here is shared between stores.
  */
-export function TrackingProvider({
+function StoreTrackingProvider({
   storeSlug,
   children,
 }: {
@@ -89,7 +89,7 @@ export function TrackingProvider({
   }, [storeSlug, config, choice]);
 
   const allowed =
-    !!config && !privacySignal && (config.requireConsent ? choice === "granted" : true);
+    !!config && !privacySignal && (config.requireConsent ? choice === "granted" : choice !== "denied");
 
   // 3. One anonymous visit event per page load, once the settings are known.
   useEffect(() => {
@@ -108,16 +108,20 @@ export function TrackingProvider({
     }
   }, [allowed, storeSlug]);
 
-  const showBanner = !!config && config.requireConsent && !privacySignal && choice === "unset";
+
 
   return (
     <>
       {children}
       {allowed && config?.metaPixelId ? <MetaPixel pixelId={config.metaPixelId} /> : null}
       {allowed && config?.tiktokPixelId ? <TikTokPixel pixelId={config.tiktokPixelId} /> : null}
-      {showBanner ? <ConsentBanner storeSlug={storeSlug} /> : null}
+      {config && <PrivacyChoicesButton storeSlug={storeSlug} requireConsent={config.requireConsent} />}
     </>
   );
+}
+
+export function TrackingProvider(props: { storeSlug: string; children: ReactNode }) {
+  return <StoreTrackingProvider key={props.storeSlug} {...props} />;
 }
 
 // Re-exported so callers can read the live state without importing lib/consent.

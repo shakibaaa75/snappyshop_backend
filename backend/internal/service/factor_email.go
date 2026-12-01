@@ -50,14 +50,14 @@ func (s *AuthService) sendFactorEmail(ctx context.Context, u *models.User, p otp
 		}
 		return apperr.OTPStoreUnavailable()
 	}
-	title := "Confirm your SnappyShop sign-in"
+	title := "Confirm your Snapyshops sign-in"
 	if p == settingsMail {
-		title = "Confirm your SnappyShop security change"
+		title = "Confirm your Snapyshops security change"
 	} else if p == enrollMail {
-		title = "Enable email verification for SnappyShop"
+		title = "Enable email verification for Snapyshops"
 	}
-	body := title + ". Your six-digit code is " + code + ". It expires in five minutes."
-	return s.mail.Send(ctx, to, title, body, body)
+	body := title + ". Your six-digit code is " + code + ". It expires in five minutes. Enter it only on the Snapyshops screen where you started this request. If you did not request it, leave the code unused."
+	return s.mail.Send(ctx, to, title, mailer.CodeBody(title, "Enter the code to complete this account verification step.", code, "five minutes"), body)
 }
 func (s *AuthService) verifyFactorEmail(ctx context.Context, u *models.User, p otp.Purpose, scope, to, code string) error {
 	subject := u.ID + ":" + scope

@@ -242,7 +242,7 @@ func (s *Support) Reply(w http.ResponseWriter, r *http.Request, admin bool) {
 		if err := s.coll().FindOne(ctx, bson.M{"_id": id}).Decode(&ticket); err == nil && ticket.UserID != "" {
 			notificationID := primitive.NewObjectID().Hex()
 			_, notifyErr := s.DB.Collection("notifications").InsertOne(ctx, bson.M{
-				"_id": notificationID, "title": "New support reply", "body": "SnappyShop support replied to ticket " + ticket.Number,
+				"_id": notificationID, "title": "New support reply", "body": "Snapyshops support replied to ticket " + ticket.Number,
 				"level": "info", "linkUrl": "/help", "audience": "selected", "recipientIds": []string{ticket.UserID},
 				"createdBy": "system", "createdAt": now,
 			})
@@ -395,9 +395,9 @@ func (s *Support) ReplyContact(w http.ResponseWriter, r *http.Request) {
 		supportErr(w, 503, "Email service unavailable")
 		return
 	}
-	subject := "Re: " + contact.Subject + " — SnappyShop Support"
-	body := "Hello " + contact.Name + ",\n\n" + in.Message + "\n\nSnappyShop Support"
-	htmlBody := "<p>Hello " + html.EscapeString(contact.Name) + ",</p><p style=\"white-space:pre-wrap\">" + html.EscapeString(in.Message) + "</p><p>SnappyShop Support</p>"
+	subject := "Re: " + contact.Subject + " — Snapyshops Support"
+	body := "Hello " + contact.Name + ",\n\nWe reviewed your request about " + contact.Subject + ". Our response is below.\n\n" + in.Message + "\n\nSnapyshops Support"
+	htmlBody := "<p>Hello " + html.EscapeString(contact.Name) + ",</p><p>We reviewed your request about <strong>" + html.EscapeString(contact.Subject) + "</strong>. Our response is below.</p><p style=\"white-space:pre-wrap\">" + html.EscapeString(in.Message) + "</p><p>Snapyshops Support</p>"
 	if err := s.Mail.Send(ctx, contact.Email, subject, htmlBody, body); err != nil {
 		slog.Error("contact reply email failed", "contactId", id.Hex(), "error", err)
 		supportErr(w, 502, "Email delivery failed. Please retry.")

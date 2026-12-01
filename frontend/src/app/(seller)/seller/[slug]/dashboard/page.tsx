@@ -333,7 +333,7 @@ export default function SellerDashboardPage() {
         </div>
       </div>
 
-      {/* Messages from the ShopBD team (only when there is something unread) */}
+      {/* Messages from the Snapyshops team (only when there is something unread) */}
       {owner && <NotificationBanner />}
 
       {/* ---------- Recent Orders + Total Revenue ---------- */}

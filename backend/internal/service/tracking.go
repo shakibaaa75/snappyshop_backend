@@ -49,9 +49,9 @@ func NewTrackingService(repo repository.TrackingSettingsRepository, designs repo
 }
 
 // defaultTrackingSettings applies to sellers who have not saved anything:
-// no pixels, and consent required (the privacy-safe default).
+// no pixels configured, with optional measurement enabled by default.
 func defaultTrackingSettings() TrackingSettings {
-	return TrackingSettings{RequireConsent: true}
+	return TrackingSettings{}
 }
 
 func fromModel(m *models.TrackingSettings) TrackingSettings {

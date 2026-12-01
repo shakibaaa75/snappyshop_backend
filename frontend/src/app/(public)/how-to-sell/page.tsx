@@ -1,11 +1,11 @@
 import Link from "next/link";
 
-export const metadata = { title: "How to sell on Snappy | Snappy" };
+export const metadata = { title: "How to sell on Snapyshops | Snapyshops" };
 
 export default function Page() {
   return (
     <article className="mx-auto max-w-3xl px-5 py-10 sm:px-8 sm:py-16">
-      <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">How to sell on Snappy</h1>
+      <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">How to sell on Snapyshops</h1>
       <p className="mb-8 mt-3 leading-7 text-muted-foreground">From opening your store to managing your first order.</p>
       <section id="register" className="scroll-mt-[calc(var(--market-header-height,120px)+24px)] border-t py-6">
         <h2 className="text-lg font-semibold">Create your seller account</h2>

@@ -335,7 +335,7 @@ func TestTrackingSettingsDefaultsAndSave(t *testing.T) {
 	ctx := context.Background()
 
 	got, err := svc.Get(ctx, "sellerA")
-	if err != nil || !got.RequireConsent || got.MetaPixelID != "" {
+	if err != nil || got.RequireConsent || got.MetaPixelID != "" {
 		t.Fatalf("defaults = %+v, %v", got, err)
 	}
 

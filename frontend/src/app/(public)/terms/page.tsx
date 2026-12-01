@@ -3,9 +3,9 @@ import { LegalPage } from "@/components/legal/LegalPage";
 import { terms } from "@/lib/legal/content";
 
 export const metadata: Metadata = {
-  title: "Terms & Conditions | ShopBD",
+  title: "Terms & Conditions | Snapyshops",
   description:
-    "The terms for using ShopBD as a buyer or seller.",
+    "The terms for using Snapyshops as a buyer or seller.",
 };
 
 export default function Page() {

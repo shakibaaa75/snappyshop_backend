@@ -164,9 +164,9 @@ export function PricingClient() {
       />
 
       {askAccount && (
-        <Overlay onClose={() => setAskAccount(null)} label="Sell on ShopBD">
+        <Overlay onClose={() => setAskAccount(null)} label="Sell on Snapyshops">
           <h2 className="text-lg font-semibold tracking-tight">
-            Sell on ShopBD
+            Sell on Snapyshops
           </h2>
           <p className="mt-1.5 text-sm text-muted-foreground">
             {me

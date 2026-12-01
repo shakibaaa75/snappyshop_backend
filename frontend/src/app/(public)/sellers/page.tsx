@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { SellersClient } from "./sellers-client";
 
-export const metadata: Metadata = { title: "Explore sellers · SnappyShop" };
+export const metadata: Metadata = { title: "Explore sellers · Snapyshops" };
 
 export default function SellersPage() {
   return (

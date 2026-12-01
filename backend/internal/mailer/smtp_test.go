@@ -11,7 +11,7 @@ import (
 
 func newTestSender(t *testing.T, srv *smtptest.Server, user, pass string) Mailer {
 	t.Helper()
-	return NewSender(Config{Host: srv.Host, Port: srv.Port, Username: user, Password: pass, From: "ShopBD <no-reply@shopbd.test>"})
+	return NewSender(Config{Host: srv.Host, Port: srv.Port, Username: user, Password: pass, From: "Snapyshops <no-reply@shopbd.test>"})
 }
 
 func TestSMTPDeliversAMessage(t *testing.T) {
@@ -20,7 +20,7 @@ func TestSMTPDeliversAMessage(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
-	err := m.Send(ctx, "new@example.com", "Your ShopBD verification code", "<b>123456</b>", "Your code is 123456\r\n")
+	err := m.Send(ctx, "new@example.com", "Your Snapyshops verification code", "<b>123456</b>", "Your code is 123456\r\n")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -32,7 +32,7 @@ func TestSMTPDeliversAMessage(t *testing.T) {
 	if msg.From != "no-reply@shopbd.test" || len(msg.To) != 1 || msg.To[0] != "new@example.com" {
 		t.Fatalf("envelope = %+v", msg)
 	}
-	if msg.Subject() != "Your ShopBD verification code" || !strings.Contains(msg.Text(), "123456") {
+	if msg.Subject() != "Your Snapyshops verification code" || !strings.Contains(msg.Text(), "123456") {
 		t.Fatalf("subject=%q text=%q", msg.Subject(), msg.Text())
 	}
 }

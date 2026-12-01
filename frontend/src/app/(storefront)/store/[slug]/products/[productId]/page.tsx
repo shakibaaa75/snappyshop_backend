@@ -11,7 +11,7 @@ export async function generateMetadata({
   const { slug, productId } = await params;
   const data = await fetchProductServer(slug, productId);
   return {
-    title: data ? `${data.product.name} · ${slug}` : `${slug} · ShopBD`,
+    title: data ? `${data.product.name} · ${slug}` : `${slug} · Snapyshops`,
     description: data?.product.description?.slice(0, 160),
     robots: { index: true, follow: true },
   };

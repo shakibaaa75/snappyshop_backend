@@ -225,16 +225,12 @@ func (s *EmailVerificationService) sendEmail(ctx context.Context, to, code strin
 	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
 
-	subject := "Your ShopBD verification code"
+	subject := "Your Snapyshops verification code"
 	text := fmt.Sprintf(
-		"Your ShopBD verification code is %s.\r\n\r\n"+
+		"Your Snapyshops verification code is %s.\r\n\r\n"+
 			"It expires in 10 minutes. If you didn't try to create an account, you can ignore this email.\r\n\r\n"+
-			"— ShopBD", code)
-	html := fmt.Sprintf(`<div style="font-family:Arial,sans-serif;max-width:420px;margin:0 auto;padding:24px;color:#111">
-<p style="font-size:16px;margin:0 0 16px">Use this code to verify your email and finish creating your ShopBD account:</p>
-<p style="font-size:32px;font-weight:700;letter-spacing:8px;margin:0 0 16px">%s</p>
-<p style="font-size:14px;color:#555;margin:0">It expires in 10 minutes. If you didn't try to create an account, you can ignore this email.</p>
-</div>`, code)
+			"— Snapyshops", code)
+	html := mailer.CodeBody("Verify your email address", "Enter the code to finish creating your Snapyshops account.", code, "10 minutes")
 	return s.mail.Send(ctx, to, subject, html, text)
 }
 

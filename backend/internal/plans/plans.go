@@ -76,7 +76,7 @@ func defaultCatalog() []Plan {
 			ID:            Free,
 			Name:          "Free",
 			Blurb:         "Start selling today",
-			About:         "A free store to try ShopBD and make your first sales. You can list products, take orders and run your shop with a limit on products and designs. Upgrade whenever you outgrow it.",
+			About:         "A free store to try Snapyshops and make your first sales. You can list products, take orders and run your shop with a limit on products and designs. Upgrade whenever you outgrow it.",
 			TeamLimit:     0,
 			MaxProducts:   FreeMaxProducts,
 			FreeThemes:    FreeThemeIDs,

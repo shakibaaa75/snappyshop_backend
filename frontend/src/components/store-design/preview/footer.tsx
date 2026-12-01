@@ -162,7 +162,7 @@ function StreetFooter({ ctx }: { ctx: Ctx }) {
       <div style={{ borderTop: "1px solid var(--s-border)" }}>
         <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-6 py-5 text-[11px] uppercase tracking-[0.12em]">
           <span style={muted}>
-            © {new Date().getFullYear()} {d.storeName}. Powered by ShopBD.
+            © {new Date().getFullYear()} {d.storeName}. Powered by Snapyshops.
           </span>
           {d.showPaymentBadges && d.paymentMethods.length > 0 && (
             <PaymentBadges methods={d.paymentMethods} />
@@ -274,7 +274,7 @@ export function Footer({ ctx }: { ctx: Ctx }) {
         style={{ borderColor: "var(--s-border)" }}
       >
         <span>
-          © {new Date().getFullYear()} {d.storeName}. Powered by ShopBD.
+          © {new Date().getFullYear()} {d.storeName}. Powered by Snapyshops.
         </span>
         {d.showPaymentBadges && d.paymentMethods.length > 0 && (
           <PaymentBadges methods={d.paymentMethods} />

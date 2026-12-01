@@ -161,7 +161,7 @@ type Result struct {
 // Checker runs the DNS checks.
 type Checker struct {
 	Resolver    Resolver
-	CNAMETarget string   // e.g. "stores.shopbd.com"; "" = not configured
+	CNAMETarget string   // e.g. "stores.snapyshops.com"; "" = not configured
 	IPs         []string // platform IPs for root-domain A records
 }
 

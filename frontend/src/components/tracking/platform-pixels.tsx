@@ -1,12 +1,11 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
-import { getConsent, hasPrivacySignal, subscribeConsent } from "@/lib/consent";
+import { useEffect, useState } from "react";
+import { usePlatformTracking } from "@/components/legal/SiteCookieBanner";
 import { pixelRevokeConsent } from "@/lib/meta-pixel";
 import { ttqRevokeConsent } from "@/lib/tiktok-pixel";
 import { MetaPixel } from "./meta-pixel";
 import { TikTokPixel } from "./tiktok-pixel";
-import { ConsentBanner } from "./consent-banner";
 
 /** Consent + "which pixels are loaded in this tab" use this name instead of a store slug. */
 const PLATFORM = "__platform__";
@@ -18,17 +17,13 @@ const TIKTOK_ID = process.env.NEXT_PUBLIC_PLATFORM_TIKTOK_PIXEL_ID || "";
 /**
  * The marketplace's OWN pixels (not a seller's). Render once in app/(public)/layout.tsx.
  * Set NEXT_PUBLIC_PLATFORM_META_PIXEL_ID and/or NEXT_PUBLIC_PLATFORM_TIKTOK_PIXEL_ID;
- * with neither set this renders nothing. Always waits for the visitor to press Accept,
+ * with neither set this renders nothing. Honors the visitor’s cookie settings,
  * and never runs when the browser sends Do Not Track / Global Privacy Control.
  */
 export function PlatformPixels() {
   const hasPixels = !!META_ID || !!TIKTOK_ID;
-  const [privacySignal, setPrivacySignal] = useState(false);
-  const choice = useSyncExternalStore(
-    subscribeConsent,
-    () => getConsent(PLATFORM),
-    () => "unset" as const,
-  );
+  const [ready, setReady] = useState(false);
+  const permitted = usePlatformTracking();
 
   useEffect(() => {
     if (!hasPixels) return;
@@ -38,10 +33,10 @@ export function PlatformPixels() {
       window.location.reload();
       return;
     }
-    setPrivacySignal(hasPrivacySignal());
+    setReady(true);
   }, [hasPixels]);
 
-  const allowed = hasPixels && !privacySignal && choice === "granted";
+  const allowed = ready && hasPixels && permitted;
 
   useEffect(() => {
     if (allowed) window.__sbdPixelStore = PLATFORM;
@@ -57,9 +52,6 @@ export function PlatformPixels() {
     <>
       {allowed && META_ID ? <MetaPixel pixelId={META_ID} /> : null}
       {allowed && TIKTOK_ID ? <TikTokPixel pixelId={TIKTOK_ID} /> : null}
-      {!privacySignal && choice === "unset" ? (
-        <ConsentBanner storeSlug={PLATFORM} subject="This site" />
-      ) : null}
     </>
   );
 }

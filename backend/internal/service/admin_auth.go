@@ -112,8 +112,8 @@ func (s *AdminAuthService) Login(ctx context.Context, email, pass string) error 
 	}
 	s.mu.Unlock()
 
-	subject := "ShopBD Super Admin verification code"
-	body := fmt.Sprintf("Your Super Admin login code is: %s\n\nIt expires in 10 minutes.\nIf you did not request this, ignore this email.\n", code)
+	subject := "Snapyshops Super Admin verification code"
+	body := fmt.Sprintf("Your Super Admin login code is: %s\n\nIt expires in 10 minutes.\nEnter it on the administrator sign-in screen. Never forward this code. If you did not start this sign-in, review your account security.\n", code)
 	if s.sender == nil {
 		if s.logDevOTP {
 			s.log.Warn("admin OTP (no SMTP, development only)", "email", email, "code", code)
@@ -122,7 +122,7 @@ func (s *AdminAuthService) Login(ctx context.Context, email, pass string) error 
 		s.dropOTP(email)
 		return apperr.Forbidden("Admin login needs SMTP to be configured")
 	}
-	if err := s.sender.Send(ctx, email, subject, "<p>"+body+"</p>", body); err != nil {
+	if err := s.sender.Send(ctx, email, subject, mailer.CodeBody(subject, "Enter this code to complete administrator sign-in.", code, "10 minutes"), body); err != nil {
 		s.log.Error("admin OTP email failed", "error", err.Error())
 		if s.logDevOTP {
 			// Development only, so a broken SMTP setup does not lock you out.

@@ -18,7 +18,7 @@ export const revalidate = 60;
 export async function generateMetadata({ params }: PageProps) {
   const { slug, productId } = await params;
   const data = await fetchProductServer(slug, productId);
-  return { title: data ? `${data.product.name} · ShopBD` : "Product · ShopBD" };
+  return { title: data ? `${data.product.name} · Snapyshops` : "Product · Snapyshops" };
 }
 
 export default async function MarketplaceProductPage({ params }: PageProps) {
