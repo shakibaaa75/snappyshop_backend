@@ -4,7 +4,8 @@ import { useState } from "react";
 import { DiscountBadge } from "./DiscountBadge";
 import Image from "next/image";
 import Link from "next/link";
-import { Heart } from "lucide-react";
+import { marketplacePhoto, isMarketplaceCdnPhoto } from "@/lib/cdn";
+import { Heart, ImageOff } from "lucide-react";
 import type { Product } from "@/types";
 import { formatPrice } from "@/lib/format";
 import { marketplaceProductHref } from "@/lib/query/marketplace-links";
@@ -46,6 +47,8 @@ export function TopSellingCard({
   showDiscount?: boolean;
 }) {
   const { id, store, title, images, price, compareAtPrice } = product;
+  const [failedPhotos, setFailedPhotos] = useState<string[]>([]);
+  const photo = images.map(marketplacePhoto).find(src => src && !failedPhotos.includes(src));
   const saved = useWishlisted(store.slug, id);
   const href = marketplaceProductHref(store.slug, id);
   const [fit, setFit] = useState<"contain" | "cover">("contain");
@@ -58,8 +61,11 @@ export function TopSellingCard({
           aria-label={title}
           className={`absolute inset-0 ${focus}`}
         >
-          <Image
-            src={images[0] || "/placeholder-product.jpg"}
+          {photo ? <Image
+            key={photo}
+            src={photo}
+            unoptimized={isMarketplaceCdnPhoto(photo)}
+            onError={() => setFailedPhotos(previous => previous.includes(photo) ? previous : [...previous, photo])}
             alt=""
             fill
             sizes="(max-width: 640px) 46vw, (max-width: 1000px) 30vw, 22vw"
@@ -86,7 +92,9 @@ export function TopSellingCard({
                   : "contain",
               );
             }}
-          />
+          /> : <span className="absolute inset-0 grid place-items-center text-neutral-400">
+            <ImageOff size={22} aria-hidden />
+          </span>}
         </Link>
         {showDiscount && <DiscountBadge price={price} compareAtPrice={compareAtPrice} />}
         <button

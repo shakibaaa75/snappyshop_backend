@@ -21,6 +21,7 @@ const r2Host = (() => {
 const imageHosts = [
   ...new Set(
     [
+      "cdn.snapyshops.com",
       "pub-26505cd19886412c924eeb2ebb98afb2.r2.dev", // R2 public bucket
       r2Host, // R2 host from NEXT_PUBLIC_R2_PUBLIC_URL (custom domain later)
       "res.cloudinary.com", // older products uploaded before R2

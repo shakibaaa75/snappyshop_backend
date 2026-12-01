@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import Image from "next/image";
+import { MARKETPLACE_LOGO } from "@/lib/cdn";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -150,10 +151,11 @@ export function AccountShell({ children }: { children: ReactNode }) {
             className={cn("shrink-0 rounded-md", ring)}
           >
             <Image
-              src="/mainlogo.png"
-              alt="ShopBD"
-              width={120}
-              height={32}
+              src={MARKETPLACE_LOGO}
+              unoptimized
+              alt="Snapy"
+              width={434}
+              height={145}
               priority
               className="h-8 w-auto"
             />

@@ -1,3 +1,4 @@
+import { marketplacePhoto, isMarketplaceCdnPhoto } from "@/lib/cdn";
 import { DiscountBadge } from "./DiscountBadge";
 import Image from "next/image";
 import Link from "next/link";
@@ -26,15 +27,18 @@ export function RecentlyViewedCard({
 }) {
   const { id, slug, title, image, price, compareAtPrice } = product;
 
+  const photo = marketplacePhoto(image || "");
+
   return (
     <Link
       href={marketplaceProductHref(slug, id)}
       className="group flex h-full min-w-0 flex-col gap-0.5 bg-white text-left text-neutral-900 outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-offset-2"
     >
       <span className="relative block aspect-square overflow-hidden rounded-[clamp(12px,1.6vw,20px)] bg-[#f3f3f3]">
-        {image ? (
+        {photo ? (
           <Image
-            src={image}
+            src={photo}
+            unoptimized={isMarketplaceCdnPhoto(photo)}
             alt=""
             fill
             sizes="(max-width: 767px) 31vw, 20vw"

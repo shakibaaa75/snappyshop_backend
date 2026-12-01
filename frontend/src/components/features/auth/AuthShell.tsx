@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
+import { MARKETPLACE_LOGO } from "@/lib/cdn";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -21,10 +22,11 @@ export function AuthBrand() {
       )}
     >
       <Image
-        src="/Blue and coral snappy mascot logo.png"
+        src={MARKETPLACE_LOGO}
+        unoptimized
         alt="SnappyShop"
-        width={200}
-        height={85}
+        width={434}
+        height={145}
         priority
         className="h-12 w-auto max-w-full object-contain md:h-14 lg:h-16"
       />
