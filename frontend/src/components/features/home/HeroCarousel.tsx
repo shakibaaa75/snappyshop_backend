@@ -151,6 +151,7 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
                   placeholder under the video until its first frame is ready. */}
               <Image
                 src={s.image}
+                unoptimized
                 alt=""
                 fill
                 priority={i === 0}
