@@ -53,7 +53,7 @@ export function sections(store: Membership) {
     ["reviews", "Reviews", "reviews.view"],
     ["analytics", "Analytics", "analytics.view"],
     ["store-design", "Store design", "storefront.edit"],
-    ["try-the-look", "Try the Look", "products.view"],
+    ...(permissions.includes("subscription.manage") ? [["try-the-look", "Try the Look", "products.view"]] : []),
     ["couriers", "Couriers", "couriers.manage"],
     ["subscription", "Subscription", "subscription.manage"],
     ["settings/domains", "Domains", "domains.manage"],
