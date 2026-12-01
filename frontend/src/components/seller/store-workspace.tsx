@@ -8,7 +8,14 @@ import { makeQueryClient } from "@/lib/query/client";
 import { landing, sections, teamApi, type Membership } from "@/lib/api/team";
 import { sellerOrders } from "@/lib/api/orders";
 
-const OwnerContext = createContext(true);
+const OwnerContext = createContext(false);
+const AccessContext = createContext<readonly string[]>([]);
+
+export function useStoreAccess() {
+  const owner = useContext(OwnerContext);
+  const access = useContext(AccessContext);
+  return (...required: string[]) => owner || required.every(p => access.includes(p));
+}
 export const useOwnerWorkspace = () => useContext(OwnerContext);
 
 function StorePicker({stores, active}: {stores: Membership[]; active: Membership}) {
@@ -72,9 +79,9 @@ function MemberWorkspace({store: initial, stores, children}: {store: Membership;
           aria-current={match?.[0] === section ? "page" : undefined}
           className="block whitespace-nowrap rounded-lg px-3 py-2 text-sm aria-[current=page]:bg-neutral-100 aria-[current=page]:font-semibold">{label}</Link>)}
       </nav>
-      <main className="min-w-0"><PermissionCache key={access.slice().sort().join("|")}>{!match || !required.every(p => access.includes(p))
+      <main className="min-w-0"><AccessContext.Provider value={access}><PermissionCache key={access.slice().sort().join("|")}>{!match || !required.every(p => access.includes(p))
         ? <p className="rounded-xl border p-5 text-sm">Your role does not include access to this page.</p>
-        : route === "dashboard" ? <Overview/> : children}</PermissionCache></main>
+        : route === "dashboard" ? <Overview/> : children}</PermissionCache></AccessContext.Provider></main>
     </div>
   </div>;
 }

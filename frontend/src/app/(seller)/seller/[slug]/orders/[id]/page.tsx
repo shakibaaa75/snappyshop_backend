@@ -3,6 +3,7 @@
 import { deliveryRow, discountRow } from "@/lib/delivery/breakdown";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useStoreAccess } from "@/components/seller/store-workspace";
 import { useParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -81,6 +82,8 @@ function StepIcon({ next }: { next: OrderStatus }) {
 
 export default function SellerOrderDetailPage() {
   const { slug, id } = useParams<{ slug: string; id: string }>();
+  const can = useStoreAccess();
+  const canBook = can("orders.update", "couriers.manage");
   const queryClient = useQueryClient();
 
   // Treat "", "undefined", and "null" as an invalid id so a stale or broken
@@ -115,14 +118,14 @@ export default function SellerOrderDetailPage() {
     // "needs reconnection" at any time.
     staleTime: 0,
     refetchOnMount: "always",
-    enabled: validId,
+    enabled: validId && canBook,
   });
 
   const shipments = useQuery({
     queryKey: SHIPMENTS_KEY,
     queryFn: sellerShipping.list,
     staleTime: 15_000,
-    enabled: validId,
+    enabled: validId && can("customers.view"),
   });
 
   // Only working connections can ship.
@@ -277,10 +280,10 @@ export default function SellerOrderDetailPage() {
   }
 
   const statusColor = ORDER_STATUS_COLOR[order.status];
-  const canCancel =
+  const canCancel = can("orders.cancel") && (
     order.status === "pending" ||
     order.status === "confirmed" ||
-    order.status === "shipped";
+    order.status === "shipped");
   const verified = isVerifiedSale(order);
   const dRow = deliveryRow(order, formatBDT);
   const dsRow = discountRow(order, formatBDT);
@@ -293,9 +296,9 @@ export default function SellerOrderDetailPage() {
     .join(", ");
 
   // A confirmed order with no parcel yet can be shipped with a courier.
-  const showShipPanel = order.status === "confirmed" && !shipment;
+  const showShipPanel = canBook && order.status === "confirmed" && !shipment;
   const step = NEXT_STEP[order.status];
-  const showStepButton = !!step;
+  const showStepButton = !!step && can(step.next === "confirmed" ? "orders.confirm" : "orders.update");
   const showActions = showStepButton || canCancel || showShipPanel;
 
   return (
@@ -431,7 +434,7 @@ export default function SellerOrderDetailPage() {
             )}
           </div>
 
-          {step && (
+          {showStepButton && step && (
             <p className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
               <Mail className="h-3.5 w-3.5" />
               {EMAIL_STATUSES.includes(step.next) && order.customerEmail
@@ -501,7 +504,7 @@ export default function SellerOrderDetailPage() {
 
         <div className="space-y-6">
           {/* Customer */}
-          <section className="rounded-2xl border bg-card p-5 text-sm">
+          {can("customers.view") && <section className="rounded-2xl border bg-card p-5 text-sm">
             <h2 className="mb-3 text-sm font-semibold">Customer</h2>
             <p className="font-medium">{order.customerName}</p>
             <p className="text-muted-foreground">{order.customerPhone}</p>
@@ -512,8 +515,8 @@ export default function SellerOrderDetailPage() {
             {order.notes && (
               <p className="mt-3 text-muted-foreground">Note: {order.notes}</p>
             )}
-            <FraudCheckPanel orderId={order.id} />
-          </section>
+            {can("customers.fraud_check") && <FraudCheckPanel orderId={order.id} />}
+          </section>}
 
           {/* Payment */}
           <section className="rounded-2xl border bg-card p-5 text-sm">
@@ -536,7 +539,7 @@ export default function SellerOrderDetailPage() {
                 {order.paid ? "Paid" : "Not paid yet"}
               </span>
             </div>
-            <Button
+            {can("orders.update") && <Button
               variant="outline"
               size="sm"
               className="mt-3 h-9"
@@ -544,7 +547,7 @@ export default function SellerOrderDetailPage() {
               onClick={() => togglePaid(!order.paid)}
             >
               {order.paid ? "Mark as unpaid" : "Mark as paid"}
-            </Button>
+            </Button>}
             <p className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
               <span
                 className={cn(

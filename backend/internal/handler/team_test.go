@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -109,6 +110,22 @@ func TestStoreAccessAndInvitationLifecycle(t *testing.T) {
 		}
 		return w.Body.String()
 	}
+	checkMemberStores := func(active bool) {
+		t.Helper()
+		var stores []teamStore
+		must(json.Unmarshal([]byte(call("GET", "/my-stores", "member", "", nil, 200)), &stores))
+		if !active {
+			if len(stores) != 0 {
+				t.Fatalf("inactive member can select stores: %+v", stores)
+			}
+			return
+		}
+		if len(stores) != 1 || stores[0].Slug != "alpha" || stores[0].Role != "Order assistant" ||
+			!slices.Equal(stores[0].Permissions, []string{"orders.view", "orders.confirm"}) {
+			t.Fatalf("unexpected member workspace: %+v", stores)
+		}
+	}
+	checkMemberStores(false)
 	call("GET", "/orders/order-alpha", "", "alpha", nil, 401)
 	call("GET", "/orders/order-alpha", "member", "alpha", nil, 403)
 	call("GET", "/orders/order-alpha", "beta", "alpha", nil, 403)
@@ -147,6 +164,7 @@ func TestStoreAccessAndInvitationLifecycle(t *testing.T) {
 	accept("member", mailbox.token, 403)
 	setLimit(1)
 	accept("member", mailbox.token, 200)
+	checkMemberStores(true)
 	accept("member", mailbox.token, 403)
 	if strings.Contains(call("GET", "/orders/order-alpha", "member", "alpha", nil, 200), "Private") {
 		t.Fatal("customer details exposed")
@@ -158,9 +176,11 @@ func TestStoreAccessAndInvitationLifecycle(t *testing.T) {
 	call("POST", "/team", "member", "alpha", teamChange{Action: "role", ID: "member", Grant: team.Grant{Role: "Administrator"}}, 403)
 	call("POST", "/team", "alpha", "", teamChange{Action: "invite", Email: "guest@example.org", Grant: grant}, 403)
 	call("POST", "/team", "alpha", "", teamChange{Action: "suspend", ID: "member"}, 204)
+	checkMemberStores(false)
 	call("GET", "/orders/order-alpha", "member", "alpha", nil, 403)
 	call("POST", "/team", "alpha", "", teamChange{Action: "restore", ID: "member"}, 204)
 	call("GET", "/orders/order-alpha", "member", "alpha", nil, 200)
 	call("POST", "/team", "alpha", "", teamChange{Action: "remove", ID: "member"}, 204)
+	checkMemberStores(false)
 	call("GET", "/orders/order-alpha", "member", "alpha", nil, 403)
 }

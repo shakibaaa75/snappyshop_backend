@@ -204,7 +204,11 @@ func (h *SocialHandler) complete(
 				return
 			}
 			http.SetCookie(w, h.linkCookie(sealed, int(linkCookieTTL.Seconds())))
-			h.fail(w, r, "link_required")
+			path := "/login?error=social_link_required"
+			if sd.Next != "" {
+				path += "&next=" + url.QueryEscape(sd.Next)
+			}
+			http.Redirect(w, r, h.FrontendURL+path, http.StatusSeeOther)
 			return
 		}
 		h.fail(w, r, reasonFor(err))
@@ -215,8 +219,7 @@ func (h *SocialHandler) complete(
 	}
 
 	h.Auth.setAuthCookies(w, pair)
-	slug := h.Auth.lookupStoreSlug(r.Context(), u)
-	http.Redirect(w, r, h.FrontendURL+landing(u, slug, sd.Next), http.StatusSeeOther)
+	http.Redirect(w, r, h.FrontendURL+landing(u, sd.Next), http.StatusSeeOther)
 }
 
 func reasonFor(err error) string {
@@ -273,18 +276,15 @@ func safeNext(next string) string {
 	return next
 }
 
-// landing mirrors the frontend's role-based redirect after login.
-func landing(u *models.User, storeSlug, next string) string {
-	if next != "" {
+// The frontend entry resolves active memberships for both buyers and sellers.
+func landing(u *models.User, next string) string {
+	if next != "" && next != "/account" {
 		return next
 	}
-	if u.Role == models.RoleSeller {
-		if storeSlug != "" {
-			return "/seller/" + storeSlug + "/dashboard"
-		}
-		return "/seller/setup"
+	if u.Role == models.RoleAdmin {
+		return "/admin"
 	}
-	return "/account"
+	return "/seller/dashboard"
 }
 
 /* ---- linking Google / Apple to an existing account ---- */

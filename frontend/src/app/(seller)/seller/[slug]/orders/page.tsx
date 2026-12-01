@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useStoreAccess } from "@/components/seller/store-workspace";
 import { useParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -151,6 +152,9 @@ function FraudPopupHost({ enabled }: { enabled: boolean }) {
 }
 
 export default function SellerOrdersPage() {
+  const can = useStoreAccess();
+  const canBook = can("orders.update", "couriers.manage");
+  const canCheckFraud = can("customers.fraud_check", "customers.view");
   const { slug } = useParams<{ slug: string }>();
   const queryClient = useQueryClient();
   const [filter, setFilter] = useState<Filter>("all");
@@ -175,6 +179,7 @@ export default function SellerOrdersPage() {
   const couriers = useQuery({
     queryKey: qk.seller.couriers.list(),
     queryFn: sellerCouriers.list,
+    enabled: canBook,
     // Always re-check when this page opens: a courier can flip to
     // "needs reconnection" at any time (for example after the courier
     // rejects a booking), and a stale list would still offer it.
@@ -185,6 +190,7 @@ export default function SellerOrdersPage() {
   const shipments = useQuery({
     queryKey: SHIPMENTS_KEY,
     queryFn: sellerShipping.list,
+    enabled: can("customers.view"),
     staleTime: 15_000,
   });
 
@@ -192,9 +198,10 @@ export default function SellerOrdersPage() {
   const fraudStatus = useQuery({
     queryKey: FRAUD_STATUS_KEY,
     queryFn: sellerFraud.enabled,
+    enabled: canCheckFraud,
     staleTime: 5 * 60_000,
   });
-  const fraudEnabled = fraudStatus.data === true;
+  const fraudEnabled = canCheckFraud && fraudStatus.data === true;
 
   /**
    * Start loading an order's saved result as soon as the finger or mouse is on
@@ -286,12 +293,12 @@ export default function SellerOrdersPage() {
   }, [orders, filter, search]);
 
   const visibleShippable = useMemo(
-    () => visible.filter((o) => canShip(o)),
-    [visible],
+    () => visible.filter((o) => canBook && canShip(o)),
+    [visible, canBook],
   );
   const selectedShippable = useMemo(
-    () => orders.filter((o) => selected.has(o.id) && canShip(o)),
-    [orders, selected],
+    () => orders.filter((o) => canBook && selected.has(o.id) && canShip(o)),
+    [orders, selected, canBook],
   );
   const allVisibleSelected =
     visibleShippable.length > 0 &&
@@ -595,7 +602,7 @@ export default function SellerOrdersPage() {
         </div>
 
         {/* Heads-up when no courier can ship right now */}
-        {!couriers.isLoading && !couriers.error && usable.length === 0 && (
+        {canBook && !couriers.isLoading && !couriers.error && usable.length === 0 && (
           <div className="mt-4 flex flex-col gap-3 rounded-2xl bg-amber-50 p-3.5 text-sm text-amber-800 sm:flex-row sm:items-center sm:justify-between">
             <span className="flex min-w-0 items-start gap-2">
               <Truck className="mt-0.5 h-4 w-4 shrink-0" />
@@ -687,7 +694,7 @@ export default function SellerOrdersPage() {
                 const c = ORDER_STATUS_COLOR[o.status];
                 const d = new Date(o.createdAt);
                 const href = `/seller/${slug}/orders/${o.id}`;
-                const shippable = canShip(o);
+                const shippable = canBook && canShip(o);
                 return (
                   <li
                     key={o.id}
@@ -803,14 +810,14 @@ export default function SellerOrdersPage() {
               <thead>
                 <tr className="text-left text-xs text-muted-foreground">
                   <th className="w-10 px-3 py-2">
-                    <input
+                    {canBook && <input
                       type="checkbox"
                       aria-label="Select all shippable orders"
                       checked={allVisibleSelected}
                       disabled={visibleShippable.length === 0 || anyBusy}
                       onChange={toggleAllVisible}
                       className="h-4 w-4 rounded accent-primary"
-                    />
+                    />}
                   </th>
                   <th className="px-3 py-2 font-normal">Order</th>
                   <th className="px-3 py-2 font-normal">Date</th>
@@ -828,7 +835,7 @@ export default function SellerOrdersPage() {
                   const c = ORDER_STATUS_COLOR[o.status];
                   const d = new Date(o.createdAt);
                   const href = `/seller/${slug}/orders/${o.id}`;
-                  const shippable = canShip(o);
+                  const shippable = canBook && canShip(o);
                   return (
                     <tr key={o.id} className="group">
                       <td className="rounded-l-2xl px-3 py-3 transition group-hover:bg-muted">

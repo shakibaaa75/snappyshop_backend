@@ -1,5 +1,6 @@
 "use client";
 
+import { useStoreAccess } from "@/components/seller/store-workspace";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/api/http";
@@ -15,6 +16,7 @@ type SellerRow = {
   status: string;
 };
 export function SellerActions({ review }: { review: SellerRow }) {
+  const can = useStoreAccess();
   const cache = useQueryClient();
   const [mode, setMode] = useState<"reply" | "report" | null>(null);
   const [text, setText] = useState("");
@@ -47,10 +49,11 @@ export function SellerActions({ review }: { review: SellerRow }) {
       setBusy(false);
     }
   }
+  if (!can("reviews.reply") && !can("storefront.edit")) return null;
   return (
     <fieldset disabled={busy} className="mt-4 min-w-0 space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <button
+        {can("reviews.reply") && <button
           type="button"
           className={secondary}
           onClick={() => {
@@ -60,8 +63,8 @@ export function SellerActions({ review }: { review: SellerRow }) {
           }}
         >
           {review.reply ? "Edit reply" : "Reply to buyer"}
-        </button>
-        <button
+        </button>}
+        {can("storefront.edit") && <button
           type="button"
           className={secondary}
           onClick={() => {
@@ -71,7 +74,7 @@ export function SellerActions({ review }: { review: SellerRow }) {
           }}
         >
           Report
-        </button>
+        </button>}
       </div>
       {mode && (
         <form

@@ -19,8 +19,7 @@ import {
   authPrimaryBtn,
 } from "@/components/features/auth/AuthControls";
 import Link from "next/link";
-import { teamHome } from "@/lib/api/team";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { Loader2, Lock, Mail } from "lucide-react";
 
 const textLink =
@@ -40,7 +39,6 @@ const socialErrors: Record<string, string> = {
 };
 
 export function LoginForm() {
-  const router = useRouter();
   const qc = useQueryClient();
   const searchParams = useSearchParams();
   const next = searchParams.get("next");
@@ -155,36 +153,16 @@ export function LoginForm() {
       qc.clear();
       qc.setQueryData(qk.auth.me, user);
 
-      // Role-based landing:
-      //   admin                  → /admin (asks for the admin 2FA if needed)
-      //   seller with a store   → /seller/<slug>/dashboard
-      //   seller without a store → /seller/setup
-      //   buyer                  → /account
-      const roleDest =
-        user.role === "ADMIN"
-          ? "/admin"
-          : user.role === "SELLER"
-            ? user.storeSlug
-              ? `/seller/${user.storeSlug}/dashboard`
-              : "/seller/setup"
-            : "/account";
+      // The seller entry checks active memberships, including those held by buyers.
+      const roleDest = user.role === "ADMIN" ? "/admin" : "/seller/dashboard";
 
-      // Honor ?next= if the visitor was bounced from a protected page.
+      // A generic account link also resolves memberships. Keep specific return paths.
       const dest =
-        next && /^\/(?![\/\\])/.test(next) && !/[\u0000-\u0020\\]/.test(next)
+        next && next !== "/account" && /^\/(?![\/\\])/.test(next) && !/[\u0000-\u0020\\]/.test(next)
           ? next
           : roleDest;
-      // A seller-role account without a store of its own may be a team
-      // member: send them to the store they belong to, not to store setup.
-      if (dest === "/seller/setup" && user.role === "SELLER") {
-        void teamHome().then((home) => {
-          router.push(home ?? dest);
-          router.refresh();
-        });
-        return;
-      }
-      router.push(dest);
-      router.refresh();
+      // Start a new document so prefetched layouts from a previous login cannot be reused.
+      window.location.replace(dest);
     },
     onError: (error) => {
       if (applyFieldErrors(form, error)) return;

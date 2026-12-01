@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { useStoreAccess } from "@/components/seller/store-workspace";
 import { useParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -43,6 +44,8 @@ const ROW_GRID =
 
 export default function SellerProductsPage() {
   const { slug } = useParams<{ slug: string }>();
+  const can = useStoreAccess();
+  const canCreate = can("products.create", "inventory.manage");
   const qc = useQueryClient();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [filter, setFilter] = useState<Filter>("all");
@@ -146,7 +149,7 @@ export default function SellerProductsPage() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <button
+          {can("products.create") && <button
             type="button"
             onClick={() => setDialogOpen(true)}
             className={cn(
@@ -156,8 +159,8 @@ export default function SellerProductsPage() {
           >
             <Plus className="h-4 w-4" />
             Add category
-          </button>
-          {atLimit ? (
+          </button>}
+          {canCreate && (atLimit ? (
             <button
               type="button"
               disabled
@@ -179,11 +182,11 @@ export default function SellerProductsPage() {
               <Plus className="h-4 w-4" />
               Add product
             </Link>
-          )}
+          ))}
         </div>
       </header>
 
-      {(atLimit || nearLimit) && (
+      {can("subscription.manage") && (atLimit || nearLimit) && (
         <UpgradeNotice
           title={
             atLimit
@@ -385,6 +388,7 @@ function ProductRow({
   busy: boolean;
   onDelete: () => void;
 }) {
+  const can = useStoreAccess();
   const stockTone =
     p.stock === 0 ? "red" : p.stock <= LOW_STOCK ? "amber" : "green";
 
@@ -463,7 +467,7 @@ function ProductRow({
         >
           <Eye className="h-4 w-4" />
         </Link>
-        <Link
+        {can("products.update", "inventory.manage") && <Link
           href={`/seller/${slug}/products/${p.id}/edit`}
           aria-label={`Edit ${p.name}`}
           className={cn(
@@ -472,8 +476,8 @@ function ProductRow({
           )}
         >
           <Pencil className="h-4 w-4" />
-        </Link>
-        <button
+        </Link>}
+        {can("products.delete") && <button
           type="button"
           aria-label={`Delete ${p.name}`}
           onClick={onDelete}
@@ -488,7 +492,7 @@ function ProductRow({
           ) : (
             <Trash2 className="h-4 w-4" />
           )}
-        </button>
+        </button>}
       </div>
     </li>
   );
@@ -579,6 +583,7 @@ function CategoryChip({
 /* ================================================================== */
 
 function EmptyState({ slug }: { slug: string }) {
+  const can = useStoreAccess();
   return (
     <div className="flex flex-col items-center gap-4 rounded-2xl bg-card px-6 py-16 text-center shadow-sm">
       <span className="flex h-14 w-14 items-center justify-center rounded-full bg-muted">
@@ -591,7 +596,7 @@ function EmptyState({ slug }: { slug: string }) {
           immediately.
         </p>
       </div>
-      <Link
+      {can("products.create", "inventory.manage") && <Link
         href={`/seller/${slug}/products/new`}
         className={cn(
           "inline-flex h-11 items-center gap-2 rounded-full bg-primary px-5 text-sm font-medium text-white transition hover:bg-primary/90",
@@ -600,7 +605,7 @@ function EmptyState({ slug }: { slug: string }) {
       >
         <Plus className="h-4 w-4" />
         Add your first product
-      </Link>
+      </Link>}
     </div>
   );
 }

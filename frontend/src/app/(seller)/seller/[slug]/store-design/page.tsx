@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useStoreAccess } from "@/components/seller/store-workspace";
 import { useParams, useRouter } from "next/navigation";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import {
@@ -297,6 +298,8 @@ function DeviceToggle({
 }
 
 export default function StoreDesignPage() {
+  const can = useStoreAccess();
+  const mayPublish = can("storefront.publish");
   const { slug: sellerSlug } = useParams<{ slug: string }>();
   const {
     design,
@@ -645,15 +648,17 @@ export default function StoreDesignPage() {
               <Eye className="h-4 w-4" />
               Live preview
             </button>
-            <Button
-              variant="accent"
-              size="sm"
-              className="ml-1 hidden h-9 rounded-full bg-primary px-5 hover:bg-primary/90 xl:inline-flex"
-              onClick={handlePublish}
-              disabled={publishDisabled}
-            >
-              {publishLabel}
-            </Button>
+            {mayPublish && (
+              <Button
+                variant="accent"
+                size="sm"
+                className="ml-1 hidden h-9 rounded-full bg-primary px-5 hover:bg-primary/90 xl:inline-flex"
+                onClick={handlePublish}
+                disabled={publishDisabled}
+              >
+                {publishLabel}
+              </Button>
+            )}
           </div>
         </div>
       </header>
@@ -784,14 +789,16 @@ export default function StoreDesignPage() {
                 <ArrowRight className="ml-2 h-4 w-4" />
               </Button>
             ) : (
-              <Button
-                variant="accent"
-                className="h-11 rounded-full bg-primary px-8 hover:bg-primary/90"
-                onClick={handlePublish}
-                disabled={publishDisabled}
-              >
-                {publishLabel}
-              </Button>
+              mayPublish && (
+                <Button
+                  variant="accent"
+                  className="h-11 rounded-full bg-primary px-8 hover:bg-primary/90"
+                  onClick={handlePublish}
+                  disabled={publishDisabled}
+                >
+                  {publishLabel}
+                </Button>
+              )
             )}
           </div>
 
@@ -858,14 +865,16 @@ export default function StoreDesignPage() {
               Open
             </a>
           )}
-          <Button
-            variant="accent"
-            className="h-12 flex-1 rounded-full bg-primary hover:bg-primary/90"
-            onClick={handlePublish}
-            disabled={publishDisabled}
-          >
-            {publishLabel}
-          </Button>
+          {mayPublish && (
+            <Button
+              variant="accent"
+              className="h-12 flex-1 rounded-full bg-primary hover:bg-primary/90"
+              onClick={handlePublish}
+              disabled={publishDisabled}
+            >
+              {publishLabel}
+            </Button>
+          )}
         </div>
       </div>
 
@@ -930,14 +939,16 @@ export default function StoreDesignPage() {
                 Upgrade to use
               </Link>
             ) : (
-              <Button
-                variant="accent"
-                className="h-8 shrink-0 rounded-lg px-3 text-xs"
-                onClick={handlePublish}
-                disabled={publishDisabled}
-              >
-                {publishLabel}
-              </Button>
+              mayPublish && (
+                <Button
+                  variant="accent"
+                  className="h-8 shrink-0 rounded-lg px-3 text-xs"
+                  onClick={handlePublish}
+                  disabled={publishDisabled}
+                >
+                  {publishLabel}
+                </Button>
+              )
             )}
           </div>
           <div className="min-h-0 flex-1 overflow-hidden bg-muted">
