@@ -2,6 +2,7 @@
 
 import { Suspense, useEffect, useId, useRef, useState } from "react";
 import Image from "next/image";
+import { isMarketplaceCdnPhoto, MARKETPLACE_LOGO } from "@/lib/cdn";
 import Link from "next/link";
 import { useAllCarts } from "@/lib/cart/marketplace-cart";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -355,6 +356,7 @@ function SearchBox({
                       <span className="relative h-10 w-10 shrink-0 overflow-hidden rounded-lg bg-[#EDE6DC] dark:bg-muted">
                         <Image
                           src={p.images[0] || "/placeholder-product.jpg"}
+                          unoptimized={isMarketplaceCdnPhoto(p.images[0] || "")}
                           alt=""
                           fill
                           sizes="40px"
@@ -507,10 +509,11 @@ function MarketplaceHeader({
 
   const logo = (
     <Image
-      src="/Blue and coral snappy mascot logo.png"
+      src={MARKETPLACE_LOGO}
+      unoptimized
       alt="SnappyShop"
-      width={200}
-      height={85}
+      width={434}
+      height={145}
       priority
       className="h-12 w-auto max-w-full object-contain md:h-14 lg:!h-16"
     />

@@ -9,3 +9,17 @@
 const FALLBACK = "https://pub-26505cd19886412c924eeb2ebb98afb2.r2.dev";
 
 export const CDN_BASE = (process.env.NEXT_PUBLIC_R2_PUBLIC_URL || FALLBACK).replace(/\/$/, "");
+
+const MARKETPLACE_CDN = "https://cdn.snapyshops.com";
+export const MARKETPLACE_LOGO = MARKETPLACE_CDN + "/logs/snapy.png";
+export const MARKETPLACE_MASCOT = MARKETPLACE_CDN + "/logs/snapy-mascot.svg";
+
+/** Old public R2 links and the custom domain address the same object keys. */
+export function marketplacePhoto(url: string): string {
+  const src = url.trim();
+  return src.startsWith(FALLBACK + "/") ? MARKETPLACE_CDN + src.slice(FALLBACK.length) : src;
+}
+
+export function isMarketplaceCdnPhoto(url: string): boolean {
+  return url.startsWith(MARKETPLACE_CDN + "/");
+}

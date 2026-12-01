@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { MARKETPLACE_MASCOT } from "@/lib/cdn";
 import Link from "next/link";
 
 type Props = {
@@ -27,10 +28,10 @@ export default function ErrorScreen({
             aria-label="SnappyShops home"
           >
             <Image
-              src="/Snappy basket mascot logo redesign.png"
+              src={MARKETPLACE_MASCOT}
               alt="SnappyShops"
-              width={200}
-              height={85}
+              width={101}
+              height={129}
               unoptimized
             />
           </Link>

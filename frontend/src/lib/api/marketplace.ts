@@ -16,6 +16,7 @@
  * ApiError is thrown to the UI, which shows an error state with retry.
  */
 import { apiFetch } from "@/lib/api/http";
+import { marketplacePhoto } from "@/lib/cdn";
 import { formatCount } from "@/lib/format";
 import type { Category, Product, Store } from "@/types";
 
@@ -172,7 +173,7 @@ export function toProduct(p: WireProduct): Product {
     compareAtPrice: p.comparePrice ? p.comparePrice : undefined,
     images: [
       ...new Set(
-        [str(p.mainImageUrl), ...(p.imageUrls ?? []).map(str)].filter(Boolean),
+        [str(p.mainImageUrl), ...(p.imageUrls ?? []).map(str)].map(marketplacePhoto).filter(Boolean),
       ),
     ],
     store,

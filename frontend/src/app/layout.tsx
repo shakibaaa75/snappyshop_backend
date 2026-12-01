@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { MARKETPLACE_MASCOT } from "@/lib/cdn";
 import { Inter } from "next/font/google";
 import { Providers } from "@/components/Providers";
 import { SiteCookieBanner } from "@/components/legal/SiteCookieBanner";
@@ -11,6 +12,7 @@ const fontSans = Inter({
 
 export const metadata: Metadata = {
   title: "ShopBD — Bangladesh Multi-Vendor Marketplace",
+  icons: { icon: { url: MARKETPLACE_MASCOT, type: "image/svg+xml" } },
   description:
     "Discover unique products from trusted local sellers across Bangladesh.",
 };
