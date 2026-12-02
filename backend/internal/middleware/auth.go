@@ -65,27 +65,27 @@ func RequireRole(log *slog.Logger, roles ...models.Role) func(http.Handler) http
 	}
 }
 
-// AdminGateChecker validates the Super Admin 2FA cookie.
+// AdminGateChecker verifies the OTP proof against the authenticated session.
 type AdminGateChecker interface {
-	Enabled() bool
-	ValidGateToken(token string) bool
+	ValidGateToken(token string, claims *service.Claims) bool
 }
 
-// RequireAdminGate blocks /admin APIs until env login + email OTP succeeded.
-// No-op when admin gate is not configured (Enabled() == false).
-func RequireAdminGate(g AdminGateChecker, log *slog.Logger) func(http.Handler) http.Handler {
+// RequireAdminGate conceals protected admin endpoints from other sessions.
+func RequireAdminGate(a AccessAuthenticator, g AdminGateChecker) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if g == nil || !g.Enabled() {
-				next.ServeHTTP(w, r)
+			session, sessionErr := r.Cookie(httpx.SessionCookie)
+			gate, gateErr := r.Cookie(httpx.AdminGateCookie)
+			if sessionErr != nil || gateErr != nil {
+				http.NotFound(w, r)
 				return
 			}
-			c, err := r.Cookie(httpx.AdminGateCookie)
-			if err != nil || c.Value == "" || !g.ValidGateToken(c.Value) {
-				httpx.WriteError(w, r, apperr.Unauthenticated("Admin verification required"), log)
+			claims, err := a.AuthenticateAccess(session.Value)
+			if err != nil || !g.ValidGateToken(gate.Value, claims) {
+				http.NotFound(w, r)
 				return
 			}
-			next.ServeHTTP(w, r)
+			next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), claimsKey{}, claims)))
 		})
 	}
 }

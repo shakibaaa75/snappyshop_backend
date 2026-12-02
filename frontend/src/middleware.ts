@@ -10,7 +10,7 @@ import {
  * Access gate for /admin/* and /seller/*.
  *
  * This runs BEFORE any rendering, so a visitor who isn't allowed in is
- * redirected without the page's HTML, RSC payload or client-chunk URLs ever
+ * denied without the page's HTML, RSC payload or client-chunk URLs ever
  * being generated. (A layout can't do this job: Next renders a layout and its
  * page in parallel, so by the time a layout redirects, the page output is
  * already in the response.)
@@ -20,7 +20,7 @@ import {
  * If the short-lived access token has expired, we renew it here (middleware
  * may set cookies) and carry the new cookies on to the page.
  *
- * Fails closed: any API error or timeout sends the visitor to login.
+ * API errors and timeouts deny access.
  */
 
 const API_BASE_URL = `${(process.env.API_INTERNAL_URL ?? "http://localhost:8080").replace(/\/+$/, "")}/api/v1`;
@@ -121,9 +121,7 @@ async function accessGate(req: NextRequest) {
   // The admin sign-in screen has to stay reachable without a session.
   if (pathname === ADMIN_LOGIN) return forward();
 
-  const loginTarget = isAdmin
-    ? ADMIN_LOGIN
-    : `/login?next=${encodeURIComponent(path)}`;
+  const loginTarget = `/login?next=${encodeURIComponent(path)}`;
 
   let newCookies: string[] = [];
   const finish = (res: NextResponse) => {
@@ -132,7 +130,11 @@ async function accessGate(req: NextRequest) {
     return res;
   };
   const deny = (to: string) =>
-    finish(NextResponse.redirect(new URL(to, req.nextUrl)));
+    finish(
+      isAdmin
+        ? plainPage(404, "Page not found", "This page does not exist.")
+        : NextResponse.redirect(new URL(to, req.nextUrl)),
+    );
 
   let cookie = req.headers.get("cookie");
   if (!cookie) return deny(loginTarget);
@@ -173,7 +175,7 @@ async function accessGate(req: NextRequest) {
           required?: boolean;
         } | null)
       : null;
-    if (!gate || (gate.required && !gate.ok)) return deny(ADMIN_LOGIN);
+    if (gate?.ok !== true) return deny(ADMIN_LOGIN);
   } else if (role !== "SELLER" && !/^\/seller\/[^/]+\/.+/.test(pathname) && pathname !== "/seller/dashboard") {
     return deny(role === "ADMIN" ? "/admin" : "/account");
   }
@@ -370,6 +372,13 @@ export async function middleware(req: NextRequest) {
   }
 
   const host = hostOf(req);
+  const pathnameLower = req.nextUrl.pathname.toLowerCase();
+  const isAdminAPI = pathnameLower === "/api/v1/admin" || pathnameLower.startsWith("/api/v1/admin/");
+  const isAdminPage = pathnameLower === "/admin" || pathnameLower.startsWith("/admin/");
+  if ((isAdminAPI || isAdminPage) && process.env.NODE_ENV === "production" && host !== process.env.ADMIN_HOST) {
+    return plainPage(404, "Page not found", "This page does not exist.");
+  }
+  if (isAdminAPI) return NextResponse.next();
   if (!isPlatformHost(host)) return customDomain(req, host);
 
   const { pathname } = req.nextUrl;
@@ -386,6 +395,7 @@ export const config = {
   matcher: [
     // Everything except the API, Next internals and files with an extension.
     "/((?!api/|_next/|_vercel/|.*\\.[a-zA-Z0-9]+$).*)",
+    "/api/v1/admin/:path*",
     // ...plus the sign-in API, which needs the visitor attached (see above).
     "/api/v1/auth/:path*",
   ],

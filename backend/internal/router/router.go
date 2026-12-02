@@ -733,34 +733,24 @@ func New(d Deps) http.Handler {
 			}
 		})
 
-		// Super Admin control plane. All routes require RoleAdmin.
-		if d.Admin != nil {
+		// Super Admin control plane. Protected routes require an owner session.
+		if d.Admin != nil && d.AdminAuth != nil && d.AdminAuth.Enabled() {
 			adminH := &handler.AdminHandler{Svc: d.Admin, Log: log}
 			api.Route("/admin", func(a chi.Router) {
 				a.Use(middleware.NoStore)
-				// Public admin gate (env credentials + email OTP)
-				if d.AdminAuth != nil {
-					aah := &handler.AdminAuthHandler{
-						Svc:     d.AdminAuth,
-						Cookies: httpx.CookieSettings{Secure: cfg.CookieSecure, Domain: cfg.CookieDomain},
-						Log:     log,
-					}
-					a.Get("/auth/status", aah.Status)
-					a.Post("/auth/logout", aah.LogoutAdmin)
-					if d.AdminAuth.Enabled() {
-						// Strict, per-IP limits: this is the most valuable login.
-						adminLoginLimit := middleware.RateLimit(middleware.NewKeyedLimiter(30*time.Second, 5), cfg.TrustProxy, log)
-						adminOTPLimit := middleware.RateLimit(middleware.NewKeyedLimiter(10*time.Second, 6), cfg.TrustProxy, log)
-						a.With(adminLoginLimit).Post("/auth/login", aah.Login)
-						a.With(adminOTPLimit).Post("/auth/verify-otp", aah.VerifyOTP)
-					}
+				aah := &handler.AdminAuthHandler{
+					Svc:     d.AdminAuth,
+					Cookies: httpx.CookieSettings{Secure: cfg.CookieSecure, Domain: cfg.CookieDomain},
+					Log:     log,
 				}
+				adminLoginLimit := middleware.RateLimit(middleware.NewKeyedLimiter(30*time.Second, 5), cfg.TrustProxy, log)
+				adminOTPLimit := middleware.RateLimit(middleware.NewKeyedLimiter(10*time.Second, 6), cfg.TrustProxy, log)
+				a.With(adminLoginLimit).Post("/auth/login", aah.Login)
+				a.With(adminOTPLimit).Post("/auth/verify-otp", aah.VerifyOTP)
 				a.Group(func(ar chi.Router) {
-					if d.AdminAuth != nil && d.AdminAuth.Enabled() {
-						ar.Use(middleware.RequireAdminGate(d.AdminAuth, log))
-					}
-					ar.Use(middleware.Authenticate(d.Auth, log))
-					ar.Use(middleware.RequireRole(log, models.RoleAdmin))
+					ar.Use(middleware.RequireAdminGate(d.Auth, d.AdminAuth))
+					ar.Get("/auth/status", aah.Status)
+					ar.Post("/auth/logout", aah.LogoutAdmin)
 
 					if d.Mongo != nil {
 						support := &handler.Support{DB: d.Mongo, Mail: d.MailSender}

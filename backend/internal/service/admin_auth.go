@@ -188,8 +188,7 @@ func (s *AdminAuthService) ensureAdminUser(ctx context.Context) (*models.User, e
 	u, err := s.users.FindByEmail(ctx, s.email)
 	if err == nil {
 		if u.Status != models.StatusActive {
-			_ = s.users.UpdateStatus(ctx, u.ID, models.StatusActive)
-			u.Status = models.StatusActive
+			return nil, apperr.AccountSuspended()
 		}
 		// Never turn an existing seller or buyer into an admin. If ADMIN_EMAIL is
 		// the email of a normal account, silently changing its role would wipe
@@ -262,17 +261,19 @@ func (s *AdminAuthService) gateMAC(payload string) []byte {
 }
 
 // IssueGateToken returns a signed token proving admin 2FA completed.
-func (s *AdminAuthService) IssueGateToken() (string, time.Duration, error) {
-	now := s.now().UTC()
-	exp := now.Add(adminGateTTL)
-	payload := s.email + "|" + exp.UTC().Format(time.RFC3339)
+func (s *AdminAuthService) IssueGateToken(userID, sessionID string) (string, time.Duration, error) {
+	payload := s.gateIdentity(userID, sessionID) + s.now().UTC().Add(adminGateTTL).Format(time.RFC3339)
 	token := hex.EncodeToString(s.gateMAC(payload)) + "." + hex.EncodeToString([]byte(payload))
 	return token, adminGateTTL, nil
 }
 
-// ValidGateToken checks the admin_gate cookie value.
-func (s *AdminAuthService) ValidGateToken(token string) bool {
-	if token == "" || !s.Enabled() {
+func (s *AdminAuthService) gateIdentity(userID, sessionID string) string {
+	return s.email + "|" + userID + "|" + sessionID + "|"
+}
+
+// ValidGateToken checks that this session completed the owner OTP flow.
+func (s *AdminAuthService) ValidGateToken(token string, claims *Claims) bool {
+	if token == "" || !s.Enabled() || claims == nil || claims.Role != models.RoleAdmin || claims.UserID == "" || claims.SessionID == "" {
 		return false
 	}
 	parts := strings.SplitN(token, ".", 2)
@@ -288,13 +289,8 @@ func (s *AdminAuthService) ValidGateToken(token string) bool {
 	if err != nil || !hmac.Equal(got, s.gateMAC(payload)) {
 		return false
 	}
-	// payload = email|RFC3339
-	idx := strings.LastIndex(payload, "|")
-	if idx < 0 {
-		return false
-	}
-	email, expStr := payload[:idx], payload[idx+1:]
-	if !secureEqual(email, s.email) {
+	expStr, ok := strings.CutPrefix(payload, s.gateIdentity(claims.UserID, claims.SessionID))
+	if !ok {
 		return false
 	}
 	exp, err := time.Parse(time.RFC3339, expStr)

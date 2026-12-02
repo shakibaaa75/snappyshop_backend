@@ -4,6 +4,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"shopbd/backend/internal/models"
 )
 
 func TestSafeImageURL(t *testing.T) {
@@ -36,26 +38,37 @@ func newGateSvc(secret string) *AdminAuthService {
 
 func TestAdminGateTokenHMAC(t *testing.T) {
 	s := newGateSvc(strings.Repeat("k", 32))
-	tok, _, err := s.IssueGateToken()
+	claims := &Claims{UserID: "owner", SessionID: "owner-session", Role: models.RoleAdmin}
+	tok, _, err := s.IssueGateToken(claims.UserID, claims.SessionID)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !s.ValidGateToken(tok) {
+	if !s.ValidGateToken(tok, claims) {
 		t.Fatal("fresh token must be valid")
 	}
+	for _, other := range []*Claims{
+		{UserID: "another-admin", SessionID: claims.SessionID, Role: models.RoleAdmin},
+		{UserID: claims.UserID, SessionID: "another-session", Role: models.RoleAdmin},
+		{UserID: claims.UserID, SessionID: claims.SessionID, Role: models.RoleSeller},
+		nil,
+	} {
+		if s.ValidGateToken(tok, other) {
+			t.Fatal("token must only validate for the verified admin session")
+		}
+	}
 	// A different secret must not accept it.
-	if newGateSvc(strings.Repeat("z", 32)).ValidGateToken(tok) {
+	if newGateSvc(strings.Repeat("z", 32)).ValidGateToken(tok, claims) {
 		t.Fatal("token signed with another secret must be rejected")
 	}
 	// Tampering with the signature must fail.
-	if s.ValidGateToken("00" + tok[2:]) {
+	if s.ValidGateToken("00"+tok[2:], claims) {
 		t.Fatal("tampered token must be rejected")
 	}
 	// Expired token must fail.
 	expired := newGateSvc(strings.Repeat("k", 32))
 	expired.now = func() time.Time { return time.Now().Add(-9 * time.Hour) }
-	old, _, _ := expired.IssueGateToken()
-	if s.ValidGateToken(old) {
+	old, _, _ := expired.IssueGateToken(claims.UserID, claims.SessionID)
+	if s.ValidGateToken(old, claims) {
 		t.Fatal("expired token must be rejected")
 	}
 }
