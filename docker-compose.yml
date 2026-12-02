@@ -18,7 +18,7 @@ services:
     environment:
       DOMAIN: ${DOMAIN:?set DOMAIN in .env}
       ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in .env}
-      ADMIN_ALLOW_IPS: ${ADMIN_ALLOW_IPS:-0.0.0.0/0 ::/0}
+      ADMIN_DEVICE_SHA256: ${ADMIN_DEVICE_SHA256:-unconfigured}
       CUSTOM_DOMAIN_ASK_TOKEN: ${CUSTOM_DOMAIN_ASK_TOKEN:-}
     volumes:
       - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
@@ -43,6 +43,7 @@ services:
       NODE_ENV: production
       API_INTERNAL_URL: http://api:8080
       PLATFORM_HOSTS: ${DOMAIN}
+      ADMIN_HOST: admin.${DOMAIN}
       INTERNAL_AUTH_SECRET: ${INTERNAL_AUTH_SECRET:?run scripts/init-env.sh}
       CLIENT_FORWARD_SECRET: ${CLIENT_FORWARD_SECRET:?run scripts/init-env.sh}
       REVALIDATE_SECRET: ${REVALIDATE_SECRET:?run scripts/init-env.sh}
@@ -71,7 +72,7 @@ services:
       JWT_SECRET: ${JWT_SECRET:?run scripts/init-env.sh}
       REDIS_URL: redis://redis:6379
       COOKIE_SECURE: "true"
-      CORS_ALLOWED_ORIGINS: https://${DOMAIN}
+      CORS_ALLOWED_ORIGINS: https://${DOMAIN},https://admin.${DOMAIN}
       FRONTEND_URL: https://${DOMAIN}
       PUBLIC_API_URL: https://${DOMAIN}
       NEXT_INTERNAL_URL: http://web:3000

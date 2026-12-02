@@ -167,6 +167,8 @@ func (fakeAuth) AuthenticateAccess(token string) (*service.Claims, error) {
 		return &service.Claims{UserID: "u1", Role: models.RoleBuyer}, nil
 	case "seller":
 		return &service.Claims{UserID: "u2", Role: models.RoleSeller}, nil
+	case "owner":
+		return &service.Claims{UserID: "owner", Role: models.RoleAdmin, SessionID: "owner-session"}, nil
 	}
 	return nil, apperr.Unauthenticated("bad")
 }
@@ -204,6 +206,50 @@ func TestAuthenticateAndRequireRole(t *testing.T) {
 	}
 	if got := withCookie(h, "seller").Code; got != 200 || gotUser != "u2" {
 		t.Errorf("seller: %d user=%q", got, gotUser)
+	}
+}
+
+type fakeAdminGate struct{}
+
+func (fakeAdminGate) ValidGateToken(token string, claims *service.Claims) bool {
+	return token == "verified" && claims.UserID == "owner" && claims.SessionID == "owner-session"
+}
+
+func TestRequireAdminGate(t *testing.T) {
+	protected := RequireAdminGate(fakeAuth{}, fakeAdminGate{})(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		claims, ok := ClaimsFrom(r.Context())
+		if !ok || claims.UserID != "owner" {
+			t.Error("owner claims missing")
+		}
+		w.WriteHeader(http.StatusOK)
+	}))
+	for _, tc := range []struct {
+		name    string
+		session string
+		gate    string
+		want    int
+	}{
+		{"anonymous", "", "", http.StatusNotFound},
+		{"bad session", "invalid", "verified", http.StatusNotFound},
+		{"seller with gate", "seller", "verified", http.StatusNotFound},
+		{"owner without gate", "owner", "", http.StatusNotFound},
+		{"owner with bad gate", "owner", "invalid", http.StatusNotFound},
+		{"verified owner", "owner", "verified", http.StatusOK},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			r := httptest.NewRequest(http.MethodGet, "/api/v1/admin/auth/status", nil)
+			if tc.session != "" {
+				r.AddCookie(&http.Cookie{Name: httpx.SessionCookie, Value: tc.session})
+			}
+			if tc.gate != "" {
+				r.AddCookie(&http.Cookie{Name: httpx.AdminGateCookie, Value: tc.gate})
+			}
+			w := httptest.NewRecorder()
+			protected.ServeHTTP(w, r)
+			if w.Code != tc.want {
+				t.Fatalf("status = %d, want %d", w.Code, tc.want)
+			}
+		})
 	}
 }
 

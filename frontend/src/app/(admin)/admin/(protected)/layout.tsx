@@ -11,6 +11,6 @@ export default async function AdminProtectedLayout({
 }: {
   children: React.ReactNode;
 }) {
-  await requireAdmin("/admin/login");
+  await requireAdmin();
   return <AdminShell>{children}</AdminShell>;
 }

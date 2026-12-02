@@ -44,10 +44,26 @@ The API uses transactions, so MongoDB **must be a replica set**: Atlas (free tie
 With Atlas, add the VPS IP to Atlas "Network Access". With the local DB, back up the `mongo_data` volume
 (e.g. nightly `docker exec shopbd-mongo-1 mongodump --archive --gzip > backup.gz`).
 
-### Lock the admin area to your IP (recommended)
-In `.env`: `ADMIN_ALLOW_IPS=203.0.113.7` (your IP; space-separate several, CIDR allowed), then
-`docker compose up -d caddy`. Everyone else gets a 404 for `/admin` and `/api/v1/admin/*`.
-If your IP changes you can still edit `.env` on the server and reload.
+### Super Admin access from your Mac
+
+1. On your Mac, update this repository and run `bash scripts/enroll-admin-mac.sh`.
+   Enter the same temporary password at the PKCS#12 export and Keychain import prompts.
+   The script installs a client identity in your login Keychain and prints an
+   `ADMIN_DEVICE_SHA256=...` line. Only this public fingerprint belongs on the VPS.
+2. In Cloudflare DNS, create a **DNS only** A record named `admin` pointing to your
+   VPS public IPv4 address. TLS for this hostname must terminate at Caddy.
+3. In `/opt/shopbd/.env`, paste the fingerprint line and configure `ADMIN_EMAIL`,
+   `ADMIN_PASSWORD` and SMTP for verification codes. After updating the repository
+   on the VPS, run `docker compose up -d --build api web caddy`.
+4. Open `https://admin.snapyshops.com/admin/login` in Chrome or Safari on that Mac.
+   Select the SnapyShops identity if asked, then enter your admin password and email code.
+   Visitors without the matching key receive HTTP 404. Public storefront hosts also
+   return 404 for the admin pages and API. Changing networks requires no configuration change.
+
+To replace your Mac, enroll the new one and replace the fingerprint on the VPS.
+To revoke a device immediately, clear the fingerprint and run
+`docker compose up -d --force-recreate caddy`. Access defaults to closed.
+Remove or update any older deployment that exposes the same admin application separately.
 
 ### Payments (SSLCommerz)
 Leave `SSLCOMMERZ_SANDBOX=true` while testing. Switch to `false` with live store credentials when ready.

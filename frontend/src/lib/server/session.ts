@@ -1,7 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { headers } from "next/headers";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import type { AuthUser } from "@/lib/api/auth";
 import { USER_HEADER, verifyUser } from "@/lib/internal-user";
 
@@ -88,11 +88,9 @@ export async function requireSeller(fallbackPath: string): Promise<AuthUser> {
 }
 
 /** A signed-in ADMIN who has also passed the Super Admin 2FA gate. */
-export async function requireAdmin(loginTarget = "/admin/login") {
-  const me = await requireUser(loginTarget);
-  if (me.role !== "ADMIN") redirect(loginTarget);
-  const gate = await getAdminGate();
-  if (!gate || (gate.required && !gate.ok)) redirect(loginTarget);
-  return me;
+export async function requireAdmin() {
+  const { user } = await getSession();
+  if (user?.role !== "ADMIN" || (await getAdminGate())?.ok !== true) notFound();
+  return user;
 }
 

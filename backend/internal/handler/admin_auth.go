@@ -65,7 +65,7 @@ func (h *AdminAuthHandler) VerifyOTP(w http.ResponseWriter, r *http.Request) {
 	if pair.DeviceID != "" {
 		h.Cookies.SetDevice(w, pair.DeviceID)
 	}
-	if gate, ttl, err := h.Svc.IssueGateToken(); err == nil {
+	if gate, ttl, err := h.Svc.IssueGateToken(u.ID, pair.SessionID); err == nil {
 		h.Cookies.SetAdminGate(w, gate, ttl)
 	}
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{
@@ -79,16 +79,9 @@ func (h *AdminAuthHandler) VerifyOTP(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// Status reports whether the admin 2FA gate cookie is present and valid.
+// Status confirms that the request passed the owner session middleware.
 func (h *AdminAuthHandler) Status(w http.ResponseWriter, r *http.Request) {
-	required := h.Svc != nil && h.Svc.Enabled()
-	ok := !required
-	if required {
-		if c, err := r.Cookie(httpx.AdminGateCookie); err == nil {
-			ok = h.Svc.ValidGateToken(c.Value)
-		}
-	}
-	httpx.WriteJSON(w, http.StatusOK, map[string]any{"ok": ok, "required": required})
+	httpx.WriteJSON(w, http.StatusOK, map[string]bool{"ok": true, "required": true})
 }
 
 // LogoutAdmin clears only the admin gate cookie.
