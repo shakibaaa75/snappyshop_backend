@@ -25,7 +25,7 @@ export interface PreviewProps {
   verified?: boolean;
   interactive?: boolean;
   loading?: boolean;
-  activeTab?: "shop" | "about" | "contact" | "wishlist";
+  activeTab?: StoreTabId | "privacy" | "terms";
   tabContent?: ReactNode;
   /** Extra block shown at the end of the store home (Try the Look row). */
   looksSlot?: ReactNode;

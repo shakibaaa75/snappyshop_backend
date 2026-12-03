@@ -12,10 +12,12 @@ import { AboutContent } from "../_components/AboutContent";
 import { ContactContent } from "../_components/ContactContent";
 import { WishlistContent } from "../_components/WishlistContent";
 
-type StoreTab = "shop" | "about" | "contact" | "wishlist";
+type StoreTab = NonNullable<import("@/components/store-design/preview/types").PreviewProps["activeTab"]>;
 
 function tabFromPath(pathname: string, slug: string): StoreTab {
   const rest = pathname.replace(`/store/${slug}`, "").replace(/\/+$/, "");
+  if (rest === "/privacy") return "privacy";
+  if (rest === "/terms") return "terms";
   if (rest === "/about") return "about";
   if (rest === "/contact") return "contact";
   if (rest === "/wishlist") return "wishlist";
@@ -49,6 +51,9 @@ export function StoreTabsShell({
 
   const tabContent = useMemo(() => {
     if (!design || !products) return undefined;
+    if (activeTab === "privacy" || activeTab === "terms") {
+      return <AboutContent design={design} policyKind={activeTab} />;
+    }
     if (activeTab === "about") return <AboutContent design={design} />;
     if (activeTab === "contact") return <ContactContent design={design} />;
     if (activeTab === "wishlist")
