@@ -1,3 +1,5 @@
+import { marketplaceContact } from "@/lib/marketplace-contact";
+
 /**
  * Snapyshops legal content (English).
  *
@@ -18,9 +20,8 @@ export const LEGAL_META = {
   effectiveDate: "[1 January 2027]",
   lastUpdated: "[1 January 2027]",
   company: "[Your Legal Company Name]",
-  address: "[Full registered address, Bangladesh]",
-  email: "[support@yourdomain.com]",
-  phone: "[+880 1XXX-XXXXXX]",
+  address: marketplaceContact.location,
+  email: marketplaceContact.email,
   refundDaysBuyer: 7, // days after delivery to report a problem
   refundWorkingDays: "7–10", // working days to return money
 };
@@ -111,7 +112,7 @@ export const terms: LegalDoc = {
       body: [
           "The Snapyshops name, logo, design and software belong to us. You may not copy or reuse them without written permission.",
           "You keep ownership of the content you upload (photos, descriptions, logos). You give us a non-exclusive, worldwide, royalty-free licence to host, display, resize and promote that content on and for the Platform. You promise you have the right to upload it.",
-          "If you believe content on Snapyshops infringes your rights, email us at [support@yourdomain.com] with proof and we will review it.",
+          `If you believe content on Snapyshops infringes your rights, email us at ${marketplaceContact.email} with proof and we will review it.`,
         ],
     },
     {
@@ -156,7 +157,7 @@ export const terms: LegalDoc = {
       title: "14. Governing law and disputes",
       body: [
           "These Terms are governed by the laws of the People’s Republic of Bangladesh.",
-          "Please contact us first at [support@yourdomain.com]; we will try in good faith to resolve any complaint within 15 days. If it is not resolved, the courts of Dhaka, Bangladesh have jurisdiction, unless mandatory law gives you another forum.",
+          `Please contact us first at ${marketplaceContact.email}; we will try in good faith to resolve any complaint within 15 days. If it is not resolved, the courts of Dhaka, Bangladesh have jurisdiction, unless mandatory law gives you another forum.`,
         ],
     },
     {
@@ -164,7 +165,7 @@ export const terms: LegalDoc = {
       title: "15. General terms and contact",
       body: [
           "If any part is found invalid, the rest stays in force. Not enforcing a right now does not waive it later. You may not transfer your account or rights to anyone else without our consent.",
-          "Contact: [Your Legal Company Name], [Full registered address, Bangladesh] · [support@yourdomain.com] · [+880 1XXX-XXXXXX]",
+          `Contact: SnapyShops, ${marketplaceContact.location} · ${marketplaceContact.email}`,
         ],
     },
   ],
@@ -255,7 +256,7 @@ export const privacy: LegalDoc = {
       id: "rights",
       title: "8. Your rights and choices",
       body: [
-          "You may ask us to: see the data we hold about you; correct it; delete your account and data (except what we must keep by law or for unresolved disputes and fraud prevention); restrict or object to certain uses; and withdraw consent (marketing, tracking). Email [support@yourdomain.com]. We may need to verify your identity first and will reply within a reasonable time.",
+          `You may ask us to: see the data we hold about you; correct it; delete your account and data (except what we must keep by law or for unresolved disputes and fraud prevention); restrict or object to certain uses; and withdraw consent (marketing, tracking). Email ${marketplaceContact.email}. We may need to verify your identity first and will reply within a reasonable time.`,
         ],
     },
     {
@@ -278,7 +279,7 @@ export const privacy: LegalDoc = {
       title: "12. Changes and contact",
       body: [
           "We may update this policy and will show the new date at the top; for important changes we will notify you.",
-          "Privacy questions: [Your Legal Company Name], [Full registered address, Bangladesh] · [support@yourdomain.com] · [+880 1XXX-XXXXXX]",
+          `Privacy questions: SnapyShops, ${marketplaceContact.location} · ${marketplaceContact.email}`,
         ],
     },
   ],
@@ -390,7 +391,7 @@ export const refund: LegalDoc = {
       id: "b-failed",
       title: "B5. Failed, double or wrong charges",
       body: [
-          "If a payment fails or is cancelled, the plan is not activated and you are not charged. If money was deducted but the plan did not start, or you were charged twice, email [support@yourdomain.com] with your transaction ID. We will verify with the payment provider and return the full amount for the duplicate or failed payment.",
+          `If a payment fails or is cancelled, the plan is not activated and you are not charged. If money was deducted but the plan did not start, or you were charged twice, email ${marketplaceContact.email} with your transaction ID. We will verify with the payment provider and return the full amount for the duplicate or failed payment.`,
           "Fraud, unauthorised use of your account to pay, or a service fault that stops the paid features from working are refunded for the affected time.",
         ],
     },
@@ -398,7 +399,7 @@ export const refund: LegalDoc = {
       id: "contact",
       title: "How to contact us about a refund",
       body: [
-          "Email [support@yourdomain.com] or call [+880 1XXX-XXXXXX] with your order number or transaction ID. If you are not satisfied with our answer you may also contact the consumer protection authorities of Bangladesh. This policy forms part of the Terms & Conditions; the English version controls if the languages differ.",
+          `Email ${marketplaceContact.email} with your order number or transaction ID. If you are not satisfied with our answer you may also contact the consumer protection authorities of Bangladesh. This policy forms part of the Terms & Conditions; the English version controls if the languages differ.`,
         ],
     },
   ],
@@ -491,7 +492,7 @@ export const cookiePolicy: LegalDoc = {
       id: "changes",
       title: "9. Changes and contact",
       body: [
-          "We may update this Cookie Policy when we add or remove tools; the date at the top will change. If you have questions, contact [Your Legal Company Name], [Full registered address, Bangladesh] · [support@yourdomain.com].",
+          `We may update this Cookie Policy when we add or remove tools; the date at the top will change. If you have questions, contact SnapyShops, ${marketplaceContact.location} · ${marketplaceContact.email}.`,
         ],
     },
   ],

@@ -24,6 +24,8 @@ const PLATFORM_PAGES: Array<[string, number]> = [
   ["/sellers", 0.7],
   ["/pricing", 0.5],
   ["/how-to-sell", 0.5],
+  ["/shopping-guide", 0.5],
+  ["/affiliate-guide", 0.5],
   ["/about", 0.4],
   ["/help", 0.4],
   ["/terms", 0.2],

@@ -1,3 +1,4 @@
+import { marketplaceContact } from "@/lib/marketplace-contact";
 import Link from "next/link";
 import { CookieSettingsButton } from "@/components/legal/SiteCookieBanner";
 import styles from "./footer.module.css";
@@ -9,6 +10,7 @@ const groups = [
       ["Browse products", "/products"],
       ["Shop by category", "/?view=categories"],
       ["Today’s deals", "/products?deals=1"],
+      ["Shopping guide", "/shopping-guide"],
       ["Explore stores", "/sellers"],
     ],
   },
@@ -16,6 +18,7 @@ const groups = [
     title: "Sell",
     links: [
       ["Start selling", "/register?role=seller"],
+      ["Affiliate marketing guide", "/affiliate-guide"],
       ["How to sell", "/how-to-sell"],
       ["Plans and pricing", "/pricing"],
       ["Seller dashboard", "/seller/dashboard"],
@@ -31,7 +34,7 @@ const groups = [
     ],
   },
   {
-    title: "About Snapyshops",
+    title: "About SnapyShops",
     links: [
       ["Our marketplace", "/about"],
       ["Discover looks", "/looks"],
@@ -68,7 +71,9 @@ export function Footer() {
           ))}
         </nav>
         <div className={styles.legal}>
-          <span>© {new Date().getFullYear()} Snapyshops</span>
+          <span>© {new Date().getFullYear()} SnapyShops</span>
+          <span>{marketplaceContact.location}</span>
+          <a href={`mailto:${marketplaceContact.email}`}>{marketplaceContact.email}</a>
           <Link href="/terms">Terms of use</Link>
           <Link href="/privacy">Privacy policy</Link>
           <Link href="/cookie-policy">Cookie policy</Link>
