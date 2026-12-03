@@ -242,6 +242,7 @@ export const MobileDock = memo(function MobileDock({
   return (
     <>
 
+      {interactive && !inPreviewFrame && <div aria-hidden="true" className="h-[calc(4.5rem+env(safe-area-inset-bottom))]" />}
       <nav
         ref={dockRef}
         data-live-store-dock={interactive && !inPreviewFrame ? "" : undefined}

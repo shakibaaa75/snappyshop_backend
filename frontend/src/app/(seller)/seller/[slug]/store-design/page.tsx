@@ -1,5 +1,7 @@
 "use client";
 
+import { ShareLink } from "@/components/shared/ShareLink";
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useStoreAccess } from "@/components/seller/store-workspace";
@@ -184,9 +186,9 @@ const tabs: {
   },
   {
     id: "trust",
-    label: "Trust",
+    label: "Trust & policies",
     title: "Trust and policies",
-    description: "Badges and return policy",
+    description: "Badges, returns, privacy and terms",
     icon: ShieldCheck,
   },
   {
@@ -628,6 +630,7 @@ export default function StoreDesignPage() {
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-1">
+            <ShareLink compact href={`/store/${encodeURIComponent(sellerSlug)}`} title={design.storeName} label="Share store profile" />
             <IconButton label="Undo" onClick={undo} disabled={!canUndo}>
               <Undo2 className="h-4 w-4" />
             </IconButton>

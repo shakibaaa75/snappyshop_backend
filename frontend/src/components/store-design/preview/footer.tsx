@@ -1,5 +1,8 @@
 "use client";
 
+import { storePolicy } from "@/lib/store-design/policies";
+import { StorePrivacyChoices } from "@/components/tracking/tracking-provider";
+import { ShareLink } from "@/components/shared/ShareLink";
 import { usesDropLayout, usesYokaiLayout } from "@/lib/store-design/types";
 import {
   Clock,
@@ -109,8 +112,12 @@ function StreetFooter({ ctx }: { ctx: Ctx }) {
         <div>
           <p className={head}>Shop</p>
           <ul className="space-y-2 text-sm" style={muted}>
-            <li><Link on={interactive} href={`/store/${d.storeSlug}/privacy`} className="hover:underline">Privacy Policy</Link></li>
-            <li><Link on={interactive} href={`/store/${d.storeSlug}/terms`} className="hover:underline">Terms &amp; Conditions</Link></li>
+            <li><Link on={interactive} href={`/store/${d.storeSlug}/privacy`} className="hover:underline">{storePolicy(d, "privacy").title}</Link></li>
+            <li><Link on={interactive} href={`/store/${d.storeSlug}/terms`} className="hover:underline">{storePolicy(d, "terms").title}</Link></li>
+            {interactive && <>
+              <li><StorePrivacyChoices /></li>
+              <li><ShareLink href={`/store/${encodeURIComponent(d.storeSlug)}`} title={d.storeName} label="Share store" /></li>
+            </>}
             {d.navLinks.map((l) => (
               <li key={l.id}>
                 <Link
@@ -244,8 +251,12 @@ export function Footer({ ctx }: { ctx: Ctx }) {
         <div className="space-y-3">
           <p className="text-sm font-semibold">Quick links</p>
           <ul className="space-y-2 text-sm" style={muted}>
-            <li><Link on={interactive} href={`/store/${d.storeSlug}/privacy`} className="hover:underline">Privacy Policy</Link></li>
-            <li><Link on={interactive} href={`/store/${d.storeSlug}/terms`} className="hover:underline">Terms &amp; Conditions</Link></li>
+            <li><Link on={interactive} href={`/store/${d.storeSlug}/privacy`} className="hover:underline">{storePolicy(d, "privacy").title}</Link></li>
+            <li><Link on={interactive} href={`/store/${d.storeSlug}/terms`} className="hover:underline">{storePolicy(d, "terms").title}</Link></li>
+            {interactive && <>
+              <li><StorePrivacyChoices /></li>
+              <li><ShareLink href={`/store/${encodeURIComponent(d.storeSlug)}`} title={d.storeName} label="Share store" /></li>
+            </>}
             {d.navLinks.map((l) => (
               <li key={l.id}>
                 <Link
