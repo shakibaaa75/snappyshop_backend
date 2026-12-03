@@ -705,6 +705,10 @@ export interface StoreDesign {
   announcementEnabled: boolean;
   announcementText: string;
   showFooter: boolean;
+  privacyTitle?: string;
+  privacyBody?: string;
+  termsTitle?: string;
+  termsBody?: string;
   footerText: string;
 
   /* Shop options */
@@ -1534,6 +1538,10 @@ export function normalizeDesign(raw: unknown): StoreDesign {
     raw && typeof raw === "object" ? raw : {}
   ) as Partial<StoreDesign>;
   const merged: StoreDesign = { ...defaultDesign, ...input };
+
+  for (const key of ["privacyTitle", "termsTitle", "privacyBody", "termsBody"] as const) {
+    if (typeof input[key] !== "string") delete merged[key];
+  }
 
   merged.showProductReviews = input.showProductReviews !== false;
   merged.productReviewPosition = input.productReviewPosition === "after" ? "after" : "before";

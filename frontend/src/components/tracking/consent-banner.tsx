@@ -11,7 +11,7 @@ export function PrivacyChoicesButton({storeSlug, requireConsent = false}: {
     const choice = getConsent(storeSlug);
     return !hasPrivacySignal() && (requireConsent ? choice === "granted" : choice !== "denied");
   }, () => false);
-  return <details className="px-4 py-1.5 text-center text-xs">
+  return <details className="text-left text-sm">
     <summary className="cursor-pointer underline">Privacy choices</summary>
     <label className="mt-2 inline-flex items-center gap-2">
       <input type="checkbox" checked={allowed} onChange={e => setConsent(storeSlug, e.target.checked ? "granted" : "denied")} />

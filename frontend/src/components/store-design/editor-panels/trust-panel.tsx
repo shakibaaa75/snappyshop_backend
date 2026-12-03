@@ -1,6 +1,7 @@
 "use client";
 
-import { Notice, Panel, TextAreaField, ToggleRow } from "../controls";
+import { storePolicy } from "@/lib/store-design/policies";
+import { Notice, Panel, TextField, TextAreaField, ToggleRow } from "../controls";
 import { type PanelProps } from "./types";
 
 /* ------------------------------------------------------------------ */
@@ -46,6 +47,20 @@ export function TrustPanel({ design, update, verified }: PanelProps) {
           onChange={(v) => update({ showPaymentBadges: v })}
         />
       </Panel>
+      {(["privacy", "terms"] as const).map((kind) => {
+        const policy = storePolicy(design, kind);
+        const titleKey = kind === "privacy" ? "privacyTitle" : "termsTitle";
+        const bodyKey = kind === "privacy" ? "privacyBody" : "termsBody";
+        return (
+          <Panel key={kind} title={kind === "privacy" ? "Privacy Policy" : "Terms & Conditions"}
+            description="Edit the page title and full text. Publish changes to update your storefront.">
+            <TextField label="Page title" value={design[titleKey] ?? policy.title}
+              maxLength={100} onChange={(value) => update({ [titleKey]: value })} />
+            <TextAreaField label="Page content" value={policy.body} rows={12}
+              onChange={(value) => update({ [bodyKey]: value })} />
+          </Panel>
+        );
+      })}
       <Notice tone="warning">
         Only promise what you can deliver. Verification and review counts come
         from Snapyshops records, and your return policy applies to every order.

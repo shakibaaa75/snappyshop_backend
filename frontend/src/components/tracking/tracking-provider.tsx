@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import {
   configureTracking,
   getConsent,
@@ -17,6 +17,13 @@ import { trackStoreVisit } from "@/lib/tracking";
 import { MetaPixel } from "./meta-pixel";
 import { TikTokPixel } from "./tiktok-pixel";
 import { PrivacyChoicesButton } from "./consent-banner";
+
+const StorePrivacyContext = createContext<{ storeSlug: string; requireConsent: boolean } | null>(null);
+
+export function StorePrivacyChoices() {
+  const settings = useContext(StorePrivacyContext);
+  return settings ? <PrivacyChoicesButton {...settings} /> : null;
+}
 
 declare global {
   interface Window {
@@ -111,14 +118,11 @@ function StoreTrackingProvider({
 
 
   return (
-    <>
+    <StorePrivacyContext.Provider value={config ? { storeSlug, requireConsent: config.requireConsent } : null}>
       {children}
       {allowed && config?.metaPixelId ? <MetaPixel pixelId={config.metaPixelId} /> : null}
       {allowed && config?.tiktokPixelId ? <TikTokPixel pixelId={config.tiktokPixelId} /> : null}
-      <div className="[body:has([data-live-store-dock])_&]:pb-[calc(4.5rem+env(safe-area-inset-bottom))]">
-        {config && <PrivacyChoicesButton storeSlug={storeSlug} requireConsent={config.requireConsent} />}
-      </div>
-    </>
+    </StorePrivacyContext.Provider>
   );
 }
 

@@ -1,5 +1,7 @@
 "use client";
 
+import { ShareLink } from "@/components/shared/ShareLink";
+
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useStoreAccess } from "@/components/seller/store-workspace";
@@ -449,7 +451,8 @@ function ProductRow({
         {p.isActive ? "Active" : "Hidden"}
       </Pill>
 
-      <div className="ml-auto flex justify-end gap-1.5">
+      <div className="ml-auto flex flex-wrap justify-end gap-1.5">
+        {p.isActive && <ShareLink compact href={productPreviewHref(slug, p)} title={p.name} label={`Share ${p.name}`} />}
         <Link
           href={productPreviewHref(slug, p)}
           target="_blank"

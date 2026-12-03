@@ -1,4 +1,6 @@
 "use client";
+
+import { ShareLink } from "@/components/shared/ShareLink";
 import {
   AddReviewButton,
   ProductReviews,
@@ -844,6 +846,7 @@ export default function ProductClient({
                 <h1 className="text-2xl font-bold leading-tight tracking-tight sm:text-3xl lg:text-4xl">
                   {product.name}
                 </h1>
+                <ShareLink title={product.name} label="Share product" />
                 {showReviews && (
                   <div className="mt-2">
                     <AddReviewButton product={product.id} />
