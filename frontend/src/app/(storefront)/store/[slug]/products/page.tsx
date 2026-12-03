@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { fetchStoreServer } from "@/lib/store-design/server";
+import { storefrontUrl } from "@/lib/seo/canonical";
 import ProductsClient from "./products-client";
 
 export async function generateMetadata({
@@ -9,8 +10,11 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
+  const store = await fetchStoreServer(slug);
+  const name = store?.design.storeName?.trim() || slug.replace(/-/g, " ");
   return {
-    title: `All products · ${slug}`,
+    title: `All products · ${name}`,
+    alternates: { canonical: await storefrontUrl(slug, "/products") },
     robots: { index: true, follow: true },
   };
 }
