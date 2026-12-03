@@ -241,11 +241,10 @@ export const MobileDock = memo(function MobileDock({
 
   return (
     <>
-      {interactive && !inPreviewFrame && (
-        <div className="h-24" aria-hidden="true" />
-      )}
+
       <nav
         ref={dockRef}
+        data-live-store-dock={interactive && !inPreviewFrame ? "" : undefined}
         aria-label="Store navigation"
         className={cn(
           "inset-x-0 bottom-0 z-40 flex justify-center px-3",

@@ -437,3 +437,17 @@ func TestCustomerAndSellerEmailsShowZoneAndDiscount(t *testing.T) {
 		}
 	}
 }
+
+func TestDeliveryThresholdOverridesLegacyDesign(t *testing.T) {
+	settings := settingsFor(charges(60, 120), nil)
+	svc := NewDeliveryService(memSettings{m: settings}, nil, dlvDesigns{threshold: 999})
+	for _, tc := range []struct{ minimum, subtotal, want float64 }{
+		{1500, 1499, 60}, {1500, 1500, 0}, {0, 2000, 60},
+	} {
+		settings["sellerA"].FreeDeliveryThreshold = &tc.minimum
+		got, err := svc.Quote(context.Background(), "sellerA", "Dhaka", []string{"product"}, tc.subtotal)
+		if err != nil || got.Charge != tc.want {
+			t.Fatalf("threshold %.2f, subtotal %.2f: %+v, err %v", tc.minimum, tc.subtotal, got, err)
+		}
+	}
+}

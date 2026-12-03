@@ -1,14 +1,11 @@
 "use client";
 
 import { useEffect } from "react";
-import { Check, Lock } from "lucide-react";
-import Link from "next/link";
-import { LockBadge, useUpgradeHref } from "@/components/seller/plan-lock";
+import { Check } from "lucide-react";
 import { useEntitlements } from "@/lib/query/entitlements";
 import {
   premiumDesignAllowed,
   templateAllowed,
-  themeAllowed,
 } from "@/lib/subscription";
 import { cn } from "@/lib/utils";
 import {
@@ -40,10 +37,6 @@ export function ThemePanel({
   onPreviewTemplate,
 }: PanelProps) {
   const { entitlements } = useEntitlements();
-  const upgradeHref = useUpgradeHref();
-  const lockedCount = themePresets.filter(
-    (p) => !themeAllowed(entitlements, p.id),
-  ).length;
 
   useEffect(() => {
     fontOptions.forEach((f) => loadFont(f.id));
@@ -171,36 +164,15 @@ export function ThemePanel({
         title="Color theme"
         description="Start with a theme, then fine-tune below."
       >
-        {lockedCount > 0 && (
-          <p className="mb-3 flex flex-wrap items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
-            <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden />
-            <span className="flex-1">
-              Your plan includes the first {themePresets.length - lockedCount}{" "}
-              themes. The rest are locked.
-            </span>
-            <Link href={upgradeHref} className="font-semibold underline">
-              Upgrade
-            </Link>
-          </p>
-        )}
         <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
           {themePresets.map((p) => {
             const active = design.themePreset === p.id;
-            const locked = !themeAllowed(entitlements, p.id);
             return (
               <button
                 key={p.id}
                 type="button"
                 aria-pressed={active}
-                disabled={locked}
-                aria-disabled={locked}
-                title={
-                  locked
-                    ? "Locked: upgrade your plan to use this theme"
-                    : undefined
-                }
                 onClick={() =>
-                  !locked &&
                   update({
                     themePreset: p.id,
                     primaryColor: p.primary,
@@ -214,17 +186,8 @@ export function ThemePanel({
                   active
                     ? "border-accent ring-1 ring-accent"
                     : "hover:border-accent/50",
-                  locked && "cursor-not-allowed opacity-60 hover:border-border",
                 )}
               >
-                {locked && (
-                  <span className="absolute right-2 top-2 z-10 flex h-6 w-6 items-center justify-center rounded-full bg-background/90 shadow ring-1 ring-border">
-                    <Lock
-                      className="h-3.5 w-3.5 text-amber-700"
-                      aria-label="Locked"
-                    />
-                  </span>
-                )}
                 <span
                   className="flex h-12 items-center gap-1.5 rounded-lg border px-2.5"
                   style={{ background: p.bg }}
@@ -245,7 +208,6 @@ export function ThemePanel({
                 <span className="flex items-center justify-between px-0.5 text-xs font-medium">
                   {p.name}
                   {active && <Check className="h-3.5 w-3.5 text-accent" />}
-                  {locked && <LockBadge />}
                 </span>
               </button>
             );

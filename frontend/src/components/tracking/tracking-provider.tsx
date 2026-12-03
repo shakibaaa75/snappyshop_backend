@@ -115,7 +115,9 @@ function StoreTrackingProvider({
       {children}
       {allowed && config?.metaPixelId ? <MetaPixel pixelId={config.metaPixelId} /> : null}
       {allowed && config?.tiktokPixelId ? <TikTokPixel pixelId={config.tiktokPixelId} /> : null}
-      {config && <PrivacyChoicesButton storeSlug={storeSlug} requireConsent={config.requireConsent} />}
+      <div className="[body:has([data-live-store-dock])_&]:pb-[calc(4.5rem+env(safe-area-inset-bottom))]">
+        {config && <PrivacyChoicesButton storeSlug={storeSlug} requireConsent={config.requireConsent} />}
+      </div>
     </>
   );
 }

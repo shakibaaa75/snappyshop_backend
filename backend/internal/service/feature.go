@@ -11,6 +11,7 @@ import (
 
 	"shopbd/backend/internal/apperr"
 	"shopbd/backend/internal/models"
+	"shopbd/backend/internal/plans"
 	"shopbd/backend/internal/payment/sslcommerz"
 	"shopbd/backend/internal/repository"
 )
@@ -36,7 +37,12 @@ type FeatureInfo struct {
 	Price int64 // whole taka
 }
 
+type featurePlanReader interface {
+	PlanFor(context.Context, string) (plans.Plan, error)
+}
+
 type FeatureService struct {
+	subscriptions featurePlanReader
 	ents    repository.FeatureEntitlementRepository
 	pays    repository.FeaturePaymentRepository
 	gw      PaymentGateway
@@ -65,6 +71,18 @@ func NewFeatureService(
 	}
 }
 
+func (s *FeatureService) SetSubscriptionService(subscriptions featurePlanReader) {
+	s.subscriptions = subscriptions
+}
+
+func (s *FeatureService) planIncludes(ctx context.Context, sellerID, feature string) (bool, error) {
+	if feature != models.FeatureTryTheLook || s.subscriptions == nil {
+		return false, nil
+	}
+	plan, err := s.subscriptions.PlanFor(ctx, sellerID)
+	return plan.ID == plans.Pro || plan.ID == plans.Business, err
+}
+
 func featureLocked(name string) error {
 	return apperr.New(http.StatusForbidden, "FEATURE_LOCKED",
 		name+" is a premium feature. Unlock it to use it.")
@@ -87,10 +105,13 @@ func (s *FeatureService) info(feature string) (FeatureInfo, error) {
 func (s *FeatureService) HasAccess(ctx context.Context, sellerID, feature string) (bool, error) {
 	e, err := s.ents.Get(ctx, sellerID, feature)
 	if errors.Is(err, repository.ErrNotFound) {
-		return false, nil
+		return s.planIncludes(ctx, sellerID, feature)
 	}
 	if err != nil {
 		return false, err
+	}
+	if e.IsActive() && e.Source == "plan" {
+		return s.planIncludes(ctx, sellerID, feature)
 	}
 	return e.IsActive(), nil
 }
@@ -155,6 +176,15 @@ func (s *FeatureService) Get(ctx context.Context, sellerID, feature string) (*Fe
 		view.Status = e.Status
 		view.Unlocked = e.IsActive()
 		view.Source = e.Source
+		if e.IsActive() && e.Source == "plan" {
+			view.Unlocked, err = s.planIncludes(ctx, sellerID, feature)
+			if err != nil {
+				return nil, err
+			}
+			if !view.Unlocked {
+				view.Status = "locked"
+			}
+		}
 		view.Note = e.Note
 		view.PurchasedAt = e.PurchasedAt
 		if e.Source == models.FeatureSourceAdminGrant {
@@ -162,7 +192,15 @@ func (s *FeatureService) Get(ctx context.Context, sellerID, feature string) (*Fe
 			view.GrantedAt = &t
 		}
 	case errors.Is(err, repository.ErrNotFound):
-		// never bought or granted: stays locked
+		included, err := s.planIncludes(ctx, sellerID, feature)
+		if err != nil {
+			return nil, err
+		}
+		if included {
+			view.Unlocked = true
+			view.Status = models.FeatureActive
+			view.Source = "plan"
+		}
 	default:
 		return nil, err
 	}
@@ -455,9 +493,18 @@ func (s *FeatureService) AdminSetStatus(ctx context.Context, adminID, sellerID, 
 	}
 	e, err := s.ents.Get(ctx, sellerID, feature)
 	if errors.Is(err, repository.ErrNotFound) {
-		return nil, apperr.BadRequest("this seller does not have the feature")
-	}
-	if err != nil {
+		included, planErr := s.planIncludes(ctx, sellerID, feature)
+		if planErr != nil {
+			return nil, planErr
+		}
+		if !included {
+			return nil, apperr.BadRequest("this seller does not have the feature")
+		}
+		e = &models.FeatureEntitlement{
+			ID: models.NewID(), SellerID: sellerID, Feature: feature,
+			Source: "plan", Status: models.FeatureActive, CreatedAt: s.now().UTC(),
+		}
+	} else if err != nil {
 		return nil, err
 	}
 	prev := e.Status

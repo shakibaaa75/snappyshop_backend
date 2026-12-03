@@ -512,8 +512,8 @@ function PlanEditor({
         </p>
         <ul className="divide-y divide-zinc-100 rounded-lg border border-zinc-100">
           <SwitchRow
-            label="All themes & templates"
-            hint="Off = only the free starter themes and templates"
+            label="All store templates"
+            hint="Off = starter templates. All theme colors are included."
             checked={plan.allDesigns}
             onChange={(v) => onChange({ allDesigns: v })}
           />

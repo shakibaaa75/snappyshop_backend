@@ -32,7 +32,7 @@ func TestDefaultsRoundTrip(t *testing.T) {
 		t.Errorf("pro changed by applying defaults: %+v", pro)
 	}
 	free, _ := Get(Free)
-	if free.FreeThemes == nil || free.MaxProducts != FreeMaxProducts {
+	if free.FreeThemes != nil || free.MaxProducts != FreeMaxProducts {
 		t.Errorf("free changed by applying defaults: %+v", free)
 	}
 }
@@ -150,7 +150,7 @@ func TestAllDesignsToggle(t *testing.T) {
 	}
 	free, _ := Get(Free)
 	pro, _ := Get(Pro)
-	if !free.ThemeAllowed("anything") || pro.ThemeAllowed("anything") || !pro.ThemeAllowed("emerald") {
+	if !free.ThemeAllowed("anything") || !pro.ThemeAllowed("anything") || pro.TemplateAllowed("anything") || free.TemplateAllowed("anything") {
 		t.Errorf("design rules not applied: free=%v pro=%v", free.FreeThemes, pro.FreeThemes)
 	}
 }

@@ -22,7 +22,7 @@ export interface DeliverySettings {
   global: DeliveryCharges;
   /** productId -> custom charges. A product listed here ignores `global`. */
   products: Record<string, DeliveryCharges>;
-  /** The store's "free delivery over X" from Shop options (0 = off). Read-only. */
+  /** The store's "free delivery over X" (0 = off). */
   freeDeliveryThreshold: number;
   /**
    * False until the seller saves for the first time. Until then `global`
@@ -32,7 +32,7 @@ export interface DeliverySettings {
 }
 
 /** What the API reads when saving. */
-export type DeliverySettingsInput = Pick<DeliverySettings, "global" | "products">;
+export type DeliverySettingsInput = Pick<DeliverySettings, "global" | "products" | "freeDeliveryThreshold">;
 
 function normalize(raw: Partial<DeliverySettings> | null | undefined): DeliverySettings {
   return {

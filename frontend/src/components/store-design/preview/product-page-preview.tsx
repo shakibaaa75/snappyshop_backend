@@ -495,8 +495,8 @@ export function ProductPagePreview({
                       {
                         Icon: Truck,
                         title: "Free shipping",
-                        text: `Over ${formatPrice(design.freeDeliveryThreshold || 999)}`,
-                        show: true,
+                        text: `On orders of ${formatPrice(design.freeDeliveryThreshold)} or more`,
+                        show: design.freeDeliveryThreshold > 0,
                       },
                       {
                         Icon: RotateCcw,

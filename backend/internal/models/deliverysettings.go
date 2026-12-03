@@ -44,6 +44,7 @@ func (c DeliveryCharges) For(z DeliveryZone) float64 {
 // A seller with no document has never opened Delivery Settings. Their orders
 // keep using the old rule until they save (see delivery.Legacy).
 type DeliverySettings struct {
+	FreeDeliveryThreshold *float64 `bson:"freeDeliveryThreshold,omitempty"`
 	SellerID  string                     `bson:"_id"`
 	Global    DeliveryCharges            `bson:"global"`
 	Products  map[string]DeliveryCharges `bson:"products,omitempty"`

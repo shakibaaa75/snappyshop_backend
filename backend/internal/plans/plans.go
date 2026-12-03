@@ -79,7 +79,6 @@ func defaultCatalog() []Plan {
 			About:         "A free store to try Snapyshops and make your first sales. You can list products, take orders and run your shop with a limit on products and designs. Upgrade whenever you outgrow it.",
 			TeamLimit:     0,
 			MaxProducts:   FreeMaxProducts,
-			FreeThemes:    FreeThemeIDs,
 			FreeTemplates: FreeTemplateIDs,
 			// FreeCards stays nil (all designs): the placeholder IDs never matched
 			// the real card styles, and card styles are not part of the lock rules.
