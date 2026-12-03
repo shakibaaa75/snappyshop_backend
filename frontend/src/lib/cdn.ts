@@ -11,6 +11,7 @@ const FALLBACK = "https://pub-26505cd19886412c924eeb2ebb98afb2.r2.dev";
 export const CDN_BASE = (process.env.NEXT_PUBLIC_R2_PUBLIC_URL || FALLBACK).replace(/\/$/, "");
 
 const MARKETPLACE_CDN = "https://cdn.snapyshops.com";
+export const MARKETPLACE_ILLUSTRATIONS = MARKETPLACE_CDN + "/homepage_images_";
 export const MARKETPLACE_LOGO = MARKETPLACE_CDN + "/logs/snapy.png";
 export const MARKETPLACE_MASCOT = MARKETPLACE_CDN + "/logs/snapy-mascot.svg";
 

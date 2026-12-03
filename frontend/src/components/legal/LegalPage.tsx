@@ -1,3 +1,5 @@
+import Image from "next/image";
+import { MARKETPLACE_ILLUSTRATIONS } from "@/lib/cdn";
 import Link from "next/link";
 import { LEGAL_META, type LegalDoc } from "@/lib/legal/content";
 
@@ -11,20 +13,21 @@ const LINKS = [
 /** Renders one legal document. */
 export function LegalPage({ doc }: { doc: LegalDoc }) {
   return (
-    <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 py-10">
-      <div>
-        <h1 className="text-3xl font-extrabold text-primary">{doc.title}</h1>
-        <p className="mt-1 text-xs text-muted-foreground">
-          Effective date: {LEGAL_META.effectiveDate} · Last updated:{" "}
-          {LEGAL_META.lastUpdated}
-        </p>
-      </div>
+    <div className="mx-auto w-full max-w-[var(--market-width)] px-[var(--gutter)] py-8 sm:py-12">
+      <header className="grid items-center gap-5 border-b pb-6 sm:grid-cols-[1fr_auto]">
+        <div>
+          <h1 className="text-3xl font-extrabold text-primary">{doc.title}</h1>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Effective date: {LEGAL_META.effectiveDate} · Last updated:{" "}
+            {LEGAL_META.lastUpdated}
+          </p>
+          <p className="mt-4 max-w-[72ch] leading-7 text-muted-foreground">{doc.intro}</p>
+        </div>
+        <Image src={`${MARKETPLACE_ILLUSTRATIONS}/${doc.slug}.webp`} alt="" width={623} height={623}
+          unoptimized className="w-40 rounded-2xl sm:w-52 lg:w-64" />
+      </header>
 
-      <p className="mt-6 rounded-xl border bg-muted/40 p-4 text-sm">
-        {doc.intro}
-      </p>
-
-      <div className="mt-8 grid gap-8 md:grid-cols-[220px_1fr]">
+      <div className="mt-8 grid gap-8 md:grid-cols-[minmax(190px,1fr)_minmax(0,3fr)]">
         <nav
           aria-label="On this page"
           className="md:sticky md:top-20 md:self-start text-sm"
@@ -44,7 +47,7 @@ export function LegalPage({ doc }: { doc: LegalDoc }) {
           </ul>
         </nav>
 
-        <article className="space-y-8 text-sm leading-7">
+        <article className="max-w-[83ch] space-y-8 text-base leading-7">
           {doc.sections.map((s) => (
             <section key={s.id} id={s.id} className="scroll-mt-24">
               <h2 className="mb-2 text-lg font-bold">{s.title}</h2>
