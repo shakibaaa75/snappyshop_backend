@@ -1,6 +1,9 @@
 import { notFound } from "next/navigation";
 import { CartProvider } from "@/components/store-design/shared/cart";
 import { fetchProductServer } from "@/lib/store-design/server";
+import { productJsonLd } from "@/lib/seo/product-jsonld";
+import { JsonLd } from "@/components/seo/json-ld";
+import { SITE_URL } from "@/lib/seo/site";
 import MarketplaceProduct from "./marketplace-product";
 
 type PageProps = { params: Promise<{ slug: string; productId: string }> };
@@ -15,10 +18,32 @@ type PageProps = { params: Promise<{ slug: string; productId: string }> };
 // first. It must stay a plain number: Next rejects values from an import.
 export const revalidate = 60;
 
+// No headers() here on purpose: this page is cached (revalidate above), and the
+// marketplace page always lives on the platform host, so its URL is fixed.
 export async function generateMetadata({ params }: PageProps) {
   const { slug, productId } = await params;
   const data = await fetchProductServer(slug, productId);
-  return { title: data ? `${data.product.name} · Snapyshops` : "Product · Snapyshops" };
+  if (!data) return { title: "Product · Snapyshops" };
+
+  const { product, store } = data;
+  const url = `${SITE_URL}/products/${encodeURIComponent(slug)}/${encodeURIComponent(productId)}`;
+  const description = product.description?.trim().slice(0, 160) || undefined;
+  const image = product.imageUrl || product.imageUrls?.[0];
+  return {
+    title: `${product.name} · Snapyshops`,
+    description,
+    alternates: { canonical: url },
+    robots: { index: true, follow: true },
+    openGraph: {
+      type: "website",
+      url,
+      title: product.name,
+      description,
+      siteName: "Snapyshops",
+      images: image ? [image] : undefined,
+    },
+    other: { "product:seller": store.design.storeName },
+  };
 }
 
 export default async function MarketplaceProductPage({ params }: PageProps) {
@@ -52,8 +77,31 @@ export default async function MarketplaceProductPage({ params }: PageProps) {
           : p.stock > 0),
     }));
 
+  const inStock =
+    !data.store.design.vacationMode &&
+    (data.product.combinations?.length
+      ? data.product.combinations.some((c) => c.stock > 0)
+      : data.product.stock > 0);
+
   return (
     <CartProvider key={slug} slug={slug}>
+      <JsonLd
+        data={productJsonLd({
+          name: data.product.name,
+          description: data.product.description,
+          images: data.product.imageUrls?.length
+            ? data.product.imageUrls
+            : data.product.imageUrl
+              ? [data.product.imageUrl]
+              : [],
+          url: `${SITE_URL}/products/${encodeURIComponent(slug)}/${encodeURIComponent(productId)}`,
+          price: data.product.price,
+          inStock,
+          sellerName: data.store.design.storeName,
+          rating: data.product.rating,
+          reviews: data.product.reviews,
+        })}
+      />
       <MarketplaceProduct
         key={productId}
         slug={slug}
