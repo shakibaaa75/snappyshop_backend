@@ -48,12 +48,16 @@ func (h *DeliveryHandler) Save(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, apperr.Unauthenticated("Authentication required"), h.Log)
 		return
 	}
-	var body service.DeliverySettings
+	var body struct {
+		service.DeliverySettings
+		Threshold *float64 `json:"freeDeliveryThreshold"`
+	}
 	if err := httpx.DecodeJSON(w, r, &body, deliveryBodyLimit); err != nil {
 		httpx.WriteError(w, r, err, h.Log)
 		return
 	}
-	out, err := h.Svc.Save(r.Context(), middleware.StoreID(r.Context()), body)
+	body.ThresholdUpdate = body.Threshold
+	out, err := h.Svc.Save(r.Context(), middleware.StoreID(r.Context()), body.DeliverySettings)
 	if err != nil {
 		httpx.WriteError(w, r, err, h.Log)
 		return

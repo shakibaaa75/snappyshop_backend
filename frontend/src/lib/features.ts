@@ -25,7 +25,7 @@ export type FeatureInfo = {
   status: FeatureStatus;
   /** True only when the seller can use the feature right now. */
   unlocked: boolean;
-  source?: "purchased" | "admin_granted";
+  source?: "purchased" | "admin_granted" | "plan";
   note?: string;
   purchasedAt?: string;
   grantedAt?: string;

@@ -9,6 +9,7 @@ import (
 
 	"shopbd/backend/internal/apperr"
 	"shopbd/backend/internal/models"
+	"shopbd/backend/internal/plans"
 	"shopbd/backend/internal/payment/sslcommerz"
 	"shopbd/backend/internal/repository"
 )
@@ -289,4 +290,27 @@ func (g *swapGW) Init(context.Context, sslcommerz.InitInput) (string, error) {
 }
 func (g *swapGW) Validate(context.Context, string) (*sslcommerz.Validation, error) {
 	return g.val, nil
+}
+
+type lookPlan string
+
+func (p lookPlan) PlanFor(context.Context, string) (plans.Plan, error) {
+	return plans.Plan{ID: string(p)}, nil
+}
+
+func TestLooksIncludedWithActivePaidPlan(t *testing.T) {
+	svc, _ := newFeatureSvc(fakeGW{})
+	ctx := context.Background()
+	for _, id := range []string{plans.Pro, plans.Business, plans.Free} {
+		svc.SetSubscriptionService(lookPlan(id))
+		want := id != plans.Free
+		ok, err := svc.HasAccess(ctx, "seller", models.FeatureTryTheLook)
+		if err != nil || ok != want {
+			t.Fatalf("%s access = %v, err %v", id, ok, err)
+		}
+		view, err := svc.Get(ctx, "seller", models.FeatureTryTheLook)
+		if err != nil || view.Unlocked != want {
+			t.Fatalf("%s dashboard = %+v, err %v", id, view, err)
+		}
+	}
 }

@@ -90,7 +90,7 @@ export const FREE_MAX_PRODUCTS = 20;
 export const FREE_ENTITLEMENTS: Entitlements = {
   plan: "free",
   maxProducts: FREE_MAX_PRODUCTS,
-  themes: [...FREE_THEME_IDS],
+  themes: null,
   cards: null,
   templates: [...FREE_TEMPLATE_IDS],
   analytics: false,

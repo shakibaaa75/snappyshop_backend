@@ -39,10 +39,14 @@ func (r *DeliverySettings) Get(ctx context.Context, sellerID string) (*models.De
 func (r *DeliverySettings) Upsert(ctx context.Context, s *models.DeliverySettings) error {
 	ctx, cancel := withTimeout(ctx)
 	defer cancel()
-	_, err := r.col.ReplaceOne(ctx,
+	fields := bson.M{"global": s.Global, "products": s.Products, "updatedAt": s.UpdatedAt}
+	if s.FreeDeliveryThreshold != nil {
+		fields["freeDeliveryThreshold"] = *s.FreeDeliveryThreshold
+	}
+	_, err := r.col.UpdateOne(ctx,
 		bson.D{{Key: "_id", Value: s.SellerID}},
-		s,
-		options.Replace().SetUpsert(true),
+		bson.M{"$set": fields},
+		options.Update().SetUpsert(true),
 	)
 	return err
 }

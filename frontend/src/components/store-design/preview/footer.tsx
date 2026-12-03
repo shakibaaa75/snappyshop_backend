@@ -37,7 +37,7 @@ function StreetFooter({ ctx }: { ctx: Ctx }) {
   const head = "mb-4 text-[11px] font-semibold uppercase tracking-[0.16em]";
   return (
     <footer
-      className={cn(mobile ? "mt-10 pb-24" : "mt-16")}
+      className={cn(mobile ? "mt-5" : "mt-8")}
       style={{
         background: "var(--s-bg)",
         color: "var(--s-text)",
@@ -48,7 +48,7 @@ function StreetFooter({ ctx }: { ctx: Ctx }) {
         <div style={{ borderBottom: "1px solid var(--s-border)" }}>
           <div
             className={cn(
-              "mx-auto grid max-w-[1440px] gap-6 px-6 py-10",
+              "mx-auto grid max-w-[1440px] gap-6 px-6 py-5",
               !mobile && "grid-cols-3",
             )}
           >
@@ -91,9 +91,9 @@ function StreetFooter({ ctx }: { ctx: Ctx }) {
       )}
       <div
         className={cn(
-          "mx-auto max-w-[1440px] px-6 py-12",
+          "mx-auto max-w-[1440px] px-6 py-6",
           !mobile && "grid grid-cols-[1.4fr_1fr_1fr_1.2fr] gap-10",
-          mobile && "space-y-8",
+          mobile && "space-y-5",
         )}
       >
         <div>
@@ -109,6 +109,8 @@ function StreetFooter({ ctx }: { ctx: Ctx }) {
         <div>
           <p className={head}>Shop</p>
           <ul className="space-y-2 text-sm" style={muted}>
+            <li><Link on={interactive} href={`/store/${d.storeSlug}/privacy`} className="hover:underline">Privacy Policy</Link></li>
+            <li><Link on={interactive} href={`/store/${d.storeSlug}/terms`} className="hover:underline">Terms &amp; Conditions</Link></li>
             {d.navLinks.map((l) => (
               <li key={l.id}>
                 <Link
@@ -162,7 +164,7 @@ function StreetFooter({ ctx }: { ctx: Ctx }) {
       <div style={{ borderTop: "1px solid var(--s-border)" }}>
         <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-6 py-5 text-[11px] uppercase tracking-[0.12em]">
           <span style={muted}>
-            © {new Date().getFullYear()} {d.storeName}. Powered by Snapyshops.
+            © {new Date().getFullYear()} {d.storeName}. Powered by SnapyShops.
           </span>
           {d.showPaymentBadges && d.paymentMethods.length > 0 && (
             <PaymentBadges methods={d.paymentMethods} />
@@ -194,8 +196,8 @@ export function Footer({ ctx }: { ctx: Ctx }) {
     <footer
       className={cn(
         mobile
-          ? "mx-4 mb-24 mt-8 p-6"
-          : "mx-auto mb-8 mt-14 w-[calc(100%-2*var(--sf-gutter))] max-w-[calc(var(--sf-max)-2*var(--sf-gutter))] p-10",
+          ? "mx-3 mt-5 p-4"
+          : "mx-auto mt-8 w-[calc(100%-2*var(--sf-gutter))] max-w-[calc(var(--sf-max)-2*var(--sf-gutter))] p-6",
       )}
       style={{
         background: "var(--s-surface)",
@@ -242,6 +244,8 @@ export function Footer({ ctx }: { ctx: Ctx }) {
         <div className="space-y-3">
           <p className="text-sm font-semibold">Quick links</p>
           <ul className="space-y-2 text-sm" style={muted}>
+            <li><Link on={interactive} href={`/store/${d.storeSlug}/privacy`} className="hover:underline">Privacy Policy</Link></li>
+            <li><Link on={interactive} href={`/store/${d.storeSlug}/terms`} className="hover:underline">Terms &amp; Conditions</Link></li>
             {d.navLinks.map((l) => (
               <li key={l.id}>
                 <Link
@@ -274,7 +278,7 @@ export function Footer({ ctx }: { ctx: Ctx }) {
         style={{ borderColor: "var(--s-border)" }}
       >
         <span>
-          © {new Date().getFullYear()} {d.storeName}. Powered by Snapyshops.
+          © {new Date().getFullYear()} {d.storeName}. Powered by SnapyShops.
         </span>
         {d.showPaymentBadges && d.paymentMethods.length > 0 && (
           <PaymentBadges methods={d.paymentMethods} />

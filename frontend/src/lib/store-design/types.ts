@@ -1196,7 +1196,7 @@ export const defaultDesign: StoreDesign = {
   defaultSort: "newest",
   pinnedProductIds: [],
   paymentMethods: ["cod", "bkash", "nagad"],
-  freeDeliveryThreshold: 999,
+  freeDeliveryThreshold: 0,
   deliveryNote: "Delivery across Bangladesh",
   whatsappEnabled: false,
   whatsappNumber: "",

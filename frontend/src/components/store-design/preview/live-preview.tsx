@@ -16,6 +16,7 @@ import { loadFont, radiusPx, themeVars } from "@/lib/store-design/utils";
 import { CartProvider, useHasCartProvider } from "@/components/store-design/shared/cart";
 import { ProductsListing } from "./all-products";
 import { useStoreElementWidth } from "./balanced-grid";
+import { usePublicDelivery } from "@/lib/delivery/use-delivery";
 import { CartSheet } from "./cart-sheet";
 import { SideNav, TopBar } from "./dashboard-shell";
 import { Footer } from "./footer";
@@ -52,7 +53,7 @@ export function LiveStorePreview(props: PreviewProps) {
   );
 }
 function LiveStorePreviewInner({
-  design: d,
+  design,
   products,
   categories,
   device,
@@ -66,6 +67,9 @@ function LiveStorePreviewInner({
   initialCategory,
   hideFab = false,
 }: PreviewProps) {
+  const delivery = usePublicDelivery(interactive ? design.storeSlug : "");
+  const threshold = interactive ? delivery.data?.freeDeliveryThreshold ?? 0 : design.freeDeliveryThreshold;
+  const d = useMemo(() => ({ ...design, freeDeliveryThreshold: threshold }), [design, threshold]);
   const mobile = useIsMobile(interactive, device === "mobile");
   const wide = useWide(interactive);
   const [cartOpen, setCartOpen] = useState(false);
@@ -339,7 +343,7 @@ function LiveStorePreviewInner({
               ))}
           </div>
           {feed}
-          {d.showFooter ? <Footer ctx={ctx} /> : <div className="h-24" />}
+          {d.showFooter && <Footer ctx={ctx} />}
           <MobileDock ctx={ctx} />
         </div>
         {fab}

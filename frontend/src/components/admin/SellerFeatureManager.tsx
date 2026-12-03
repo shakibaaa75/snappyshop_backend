@@ -96,8 +96,8 @@ export function SellerFeatureManager({ sellerId }: { sellerId: string }) {
       {info && (
         <dl className="grid gap-2 text-xs text-zinc-600 sm:grid-cols-3 dark:text-zinc-400">
           <div>
-            <dt className="text-zinc-400">One-time price</dt>
-            <dd className="font-medium">৳{info.price}</dd>
+            <dt className="text-zinc-400">Included with</dt>
+            <dd className="font-medium">Pro and Business</dd>
           </div>
           <div>
             <dt className="text-zinc-400">Source</dt>
@@ -106,7 +106,7 @@ export function SellerFeatureManager({ sellerId }: { sellerId: string }) {
                 ? "Purchased by seller"
                 : info.source === "admin_granted"
                   ? "Granted by admin"
-                  : "None"}
+                  : info.source === "plan" ? "Store plan" : "None"}
             </dd>
           </div>
           <div>

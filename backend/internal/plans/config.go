@@ -36,8 +36,7 @@ type PlanConfig struct {
 	Pyxel         bool `json:"pyxel" bson:"pyxel"`
 	AutoCourier   bool `json:"autoCourier" bson:"autoCourier"`
 	PremiumDesign bool `json:"premiumDesign" bson:"premiumDesign"`
-	// AllDesigns true = every theme and store template. False = only the free
-	// starter themes and templates (FreeThemeIDs / FreeTemplateIDs).
+	// AllDesigns controls access to store templates. Every plan includes all colors.
 	AllDesigns bool `json:"allDesigns" bson:"allDesigns"`
 
 	Extras []Extra `json:"extras" bson:"extras"`
@@ -215,7 +214,6 @@ func planFromConfig(c PlanConfig) Plan {
 		Price:  map[string]int64{Monthly: c.MonthlyPrice},
 	}
 	if !c.AllDesigns {
-		p.FreeThemes = FreeThemeIDs
 		p.FreeTemplates = FreeTemplateIDs
 	}
 	return p
@@ -227,7 +225,7 @@ func configFromPlan(p Plan) PlanConfig {
 		MonthlyPrice: p.Price[Monthly], TeamLimit: p.TeamLimit, MaxProducts: p.MaxProducts,
 		Analytics: p.Analytics, CustomDomain: p.CustomDomain, MetaPixel: p.MetaPixel,
 		Pyxel: p.Pyxel, AutoCourier: p.AutoCourier, PremiumDesign: p.PremiumDesign,
-		AllDesigns: p.FreeThemes == nil,
+		AllDesigns: p.FreeTemplates == nil,
 		Extras:     append([]Extra{}, p.Extras...),
 	}
 }

@@ -9,7 +9,6 @@ import {
   type SortOption,
 } from "@/lib/store-design/types";
 import {
-  NumberField,
   Panel,
   ProductPicker,
   SelectField,
@@ -105,12 +104,6 @@ export function ShopOptionsPanel({
           onChange={(v) => update({ deliveryNote: v })}
           placeholder="Delivery across Bangladesh"
           maxLength={60}
-        />
-        <NumberField
-          label="Free delivery over (৳)"
-          hint="Leave empty to turn this off."
-          value={design.freeDeliveryThreshold}
-          onChange={(v) => update({ freeDeliveryThreshold: v })}
         />
       </Panel>
 

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 	"strings"
 	"time"
 
@@ -32,16 +33,14 @@ type DeliveryCharges struct {
 // DeliverySettings is a seller's delivery configuration as the API sends and
 // receives it.
 //
-// When saving, only Global and Products are read. FreeDeliveryThreshold and
-// Configured are output-only (they are accepted and ignored so a client can
-// send back what it fetched).
+// ThresholdUpdate distinguishes a missing field in older clients from an explicit zero.
 type DeliverySettings struct {
+	ThresholdUpdate *float64 `json:"-"`
 	// Global applies to every product that has no custom charge.
 	Global DeliveryCharges `json:"global"`
 	// Products maps a product ID to its custom charges.
 	Products map[string]DeliveryCharges `json:"products"`
-	// FreeDeliveryThreshold is the store's "free delivery over X" amount from
-	// Shop options (0 = off). Read-only here.
+	// FreeDeliveryThreshold is the effective minimum subtotal (0 = off).
 	FreeDeliveryThreshold float64 `json:"freeDeliveryThreshold"`
 	// Configured is false until the seller saves for the first time. Until
 	// then Global shows the charge customers currently pay.
@@ -88,9 +87,9 @@ func (s *DeliveryService) freeThreshold(ctx context.Context, sellerID string) fl
 // has never saved Delivery Settings gets the legacy rule, so nothing changes
 // for their customers until they choose to.
 func (s *DeliveryService) Pricing(ctx context.Context, sellerID string) (DeliveryPricing, error) {
-	freeOver := s.freeThreshold(ctx, sellerID)
 	m, err := s.repo.Get(ctx, sellerID)
 	if errors.Is(err, repository.ErrNotFound) {
+		freeOver := s.freeThreshold(ctx, sellerID)
 		return DeliveryPricing{
 			Settings:   delivery.Legacy(freeOver),
 			Configured: false,
@@ -99,6 +98,12 @@ func (s *DeliveryService) Pricing(ctx context.Context, sellerID string) (Deliver
 	}
 	if err != nil {
 		return DeliveryPricing{}, err
+	}
+	var freeOver float64
+	if m.FreeDeliveryThreshold != nil {
+		freeOver = *m.FreeDeliveryThreshold
+	} else {
+		freeOver = s.freeThreshold(ctx, sellerID)
 	}
 	return DeliveryPricing{Settings: m, Configured: true, FreeOver: freeOver}, nil
 }
@@ -165,6 +170,11 @@ func (s *DeliveryService) Save(ctx context.Context, sellerID string, in Delivery
 		}
 	}
 
+	freeOver := in.ThresholdUpdate
+	if freeOver != nil && (*freeOver < 0 || *freeOver > 90071992547409 ||
+		math.IsNaN(*freeOver) || math.Abs(*freeOver-delivery.Round(*freeOver)) > 0.000001) {
+		fields["freeDeliveryThreshold"] = "Enter a non-negative amount with at most two decimal places"
+	}
 	check("global.", in.Global)
 	if len(in.Products) > maxDeliveryOverrides {
 		fields["products"] = fmt.Sprintf("You can set custom charges for up to %d products", maxDeliveryOverrides)
@@ -197,6 +207,7 @@ func (s *DeliveryService) Save(ctx context.Context, sellerID string, in Delivery
 
 	m := &models.DeliverySettings{
 		SellerID: sellerID,
+		FreeDeliveryThreshold: freeOver,
 		Global: models.DeliveryCharges{
 			InsideDhaka:  delivery.Round(in.Global.InsideDhaka),
 			OutsideDhaka: delivery.Round(in.Global.OutsideDhaka),
@@ -217,11 +228,7 @@ func (s *DeliveryService) Save(ctx context.Context, sellerID string, in Delivery
 	if err := s.repo.Upsert(ctx, m); err != nil {
 		return DeliverySettings{}, err
 	}
-	return deliveryView(DeliveryPricing{
-		Settings:   m,
-		Configured: true,
-		FreeOver:   s.freeThreshold(ctx, sellerID),
-	}), nil
+	return s.Get(ctx, sellerID)
 }
 
 // ownedProductIDs returns which of the given product IDs belong to the seller.

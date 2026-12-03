@@ -219,8 +219,8 @@ export function planCards(c: PlanCatalog): PlanCard[] {
     const offeredElsewhere = (key: Switch) =>
       c.plans.some((o) => o.id !== p.id && o[key]);
     const features: string[] = [`Up to ${number(p.maxProducts)} products`];
-    if (p.allDesigns) features.push("All store themes and templates");
-    else features.push("First 3 store themes", "Starter store templates");
+    features.push("All theme colors", p.allDesigns ? "All store templates" : "Starter store templates");
+    if (p.id === "pro" || p.id === "business") features.push("Try the Look");
     features.push(
       ...labelsFor(SWITCHES.filter((s) => p[s.key]).map((s) => s.key)),
     );
@@ -229,7 +229,7 @@ export function planCards(c: PlanCatalog): PlanCard[] {
 
     const locked: string[] = [];
     if (!p.allDesigns && c.plans.some((o) => o.allDesigns))
-      locked.push("Other store themes");
+      locked.push("Premium store templates");
     // Only list what some other plan really offers.
     locked.push(
       ...labelsFor(

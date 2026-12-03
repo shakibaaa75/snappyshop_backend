@@ -9,7 +9,6 @@ import (
 	"net/url"
 	"os"
 	"os/signal"
-	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -558,17 +557,6 @@ func run() error {
 	subscriptionSvc.SetGrants(grantSvc)
 	adminSvc.SetGrantOffers(grantSvc)
 
-	// One-time premium features (Try the Look). The price is whole taka; set
-	// TRY_THE_LOOK_PRICE_BDT to change it without a code change.
-	tryLookPrice := service.DefaultTryTheLookPrice
-	if v := strings.TrimSpace(os.Getenv("TRY_THE_LOOK_PRICE_BDT")); v != "" {
-		n, perr := strconv.ParseInt(v, 10, 64)
-		if perr != nil || n < 0 {
-			return fmt.Errorf("TRY_THE_LOOK_PRICE_BDT must be a whole number of taka, got %q", v)
-		}
-		tryLookPrice = n
-	}
-	log.Info("try the look", "price_bdt", tryLookPrice)
 	featureSvc := service.NewFeatureService(
 		mongorepo.NewFeatureEntitlements(db),
 		mongorepo.NewFeaturePayments(db),
@@ -578,7 +566,7 @@ func run() error {
 			Sandbox:       gwSandbox,
 		}),
 		service.FeatureCatalog{
-			models.FeatureTryTheLook: {Name: "Try the Look", Price: tryLookPrice},
+			models.FeatureTryTheLook: {Name: "Try the Look", Price: 0},
 		},
 		service.SubscriptionConfig{
 			PublicAPIURL: envOr("PUBLIC_API_URL", "http://localhost:"+cfg.Port),
@@ -587,6 +575,8 @@ func run() error {
 		mongorepo.NewAdminActivityLogs(db),
 		log,
 	)
+
+	featureSvc.SetSubscriptionService(subscriptionSvc)
 
 	// Try the Look showcases. Products are referenced, never copied; a new
 	// product made from the look editor goes through the normal product service.

@@ -40,6 +40,8 @@ interface Cells {
   outside: string;
 }
 interface Form {
+  freeEnabled: boolean;
+  minimum: string;
   global: Cells;
   /** productId -> custom charges. A product that is a key here has a custom charge. */
   custom: Record<string, Cells>;
@@ -62,6 +64,8 @@ function toForm(s: DeliverySettings): Form {
       inside: chargeToInput(s.global.insideDhaka),
       outside: chargeToInput(s.global.outsideDhaka),
     },
+    freeEnabled: s.freeDeliveryThreshold > 0,
+    minimum: s.freeDeliveryThreshold ? String(s.freeDeliveryThreshold) : "",
     custom,
   };
 }
@@ -79,6 +83,10 @@ function validate(form: Form): Errors {
       if (!r.ok) errors[errorKey(scope, zone)] = r.error;
     }
   };
+  const minimum = cleanAmountInput(form.minimum);
+  if (form.freeEnabled && (!/^(?:\d+(?:\.\d{0,2})?|\.\d{1,2})$/.test(minimum) || Number(minimum) <= 0 || Number(minimum) > 90071992547409)) {
+    errors.freeDeliveryThreshold = "Enter a positive minimum order amount with up to two decimal places.";
+  }
   check("global", form.global);
   for (const [id, c] of Object.entries(form.custom)) check(`products.${id}`, c);
   return errors;
@@ -102,6 +110,7 @@ function toInput(form: Form): DeliverySettingsInput {
       insideDhaka: num(form.global.inside),
       outsideDhaka: num(form.global.outside),
     },
+    freeDeliveryThreshold: form.freeEnabled ? Number(cleanAmountInput(form.minimum)) : 0,
     products,
   };
 }
@@ -115,6 +124,7 @@ function signature(form: Form): string {
   const row = (c: Cells) => `${cell(c.inside)}|${cell(c.outside)}`;
   const ids = Object.keys(form.custom).sort();
   return [
+    form.freeEnabled ? "on:" + cleanAmountInput(form.minimum) : "off",
     row(form.global),
     ...ids.map((id) => `${id}=${row(form.custom[id])}`),
   ].join(";");
@@ -217,12 +227,6 @@ function Notice({
 /* ------------------------------------------------------------------ */
 
 export interface DeliverySettingsFormProps {
-  /**
-   * The live "free delivery over X" amount, when the caller has one (the store
-   * editor does, so it updates as the seller types). Otherwise the saved value
-   * from the API is used.
-   */
-  freeDeliveryThreshold?: number;
   /** Reports unsaved changes so the host can warn before navigating away. */
   onDirtyChange?: (dirty: boolean) => void;
   /** Tailwind classes that place the sticky save bar clear of the host's fixed bars. */
@@ -235,7 +239,6 @@ export interface DeliverySettingsFormProps {
  * page. Both read and write the same data, so they always agree.
  */
 export function DeliverySettingsForm({
-  freeDeliveryThreshold,
   onDirtyChange,
   stickyClassName = "bottom-[calc(4.5rem+env(safe-area-inset-bottom))] lg:bottom-3",
 }: DeliverySettingsFormProps) {
@@ -469,7 +472,7 @@ export function DeliverySettingsForm({
 
   const configured = settings.data.configured;
   const threshold =
-    freeDeliveryThreshold ?? settings.data.freeDeliveryThreshold;
+    settings.data.freeDeliveryThreshold;
   const globalInside = parseCharge(form.global.inside);
   const globalOutside = parseCharge(form.global.outside);
 
@@ -705,20 +708,20 @@ export function DeliverySettingsForm({
       </Panel>
 
       <Panel title="Free delivery">
-        <p className="text-sm leading-6">
-          {threshold > 0 ? (
-            <>
-              Orders of <strong>৳{threshold.toLocaleString("en-US")}</strong> or
-              more get free delivery, whatever the charges above.
-            </>
-          ) : (
-            <>You don&apos;t offer free delivery over a minimum order.</>
-          )}
-        </p>
-        <p className="text-xs leading-5 text-muted-foreground">
-          Change this in <strong>Shop options</strong> under &ldquo;Free
-          delivery over&rdquo;.
-        </p>
+        <div className="flex items-center justify-between gap-4">
+          <label htmlFor="delivery-minimum-enabled" className="text-sm font-medium">Offer free delivery on qualifying orders</label>
+          <Switch id="delivery-minimum-enabled" checked={form.freeEnabled}
+            onCheckedChange={(freeEnabled) => setForm({ ...form, freeEnabled })} />
+        </div>
+        {form.freeEnabled && (
+          <MoneyField id={inputId("freeDeliveryThreshold")} label="Minimum order amount"
+            hint="Orders at or above this subtotal get free delivery."
+            value={form.minimum} onChange={(minimum) => {
+              clearServerError("freeDeliveryThreshold");
+              setForm({ ...form, minimum });
+            }}
+            onBlur={() => touch("freeDeliveryThreshold")} error={errorFor("freeDeliveryThreshold")} />
+        )}
       </Panel>
 
       {(dirty || justSaved) && (

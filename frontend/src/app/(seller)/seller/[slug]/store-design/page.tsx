@@ -4,6 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useStoreAccess } from "@/components/seller/store-workspace";
 import { useParams, useRouter } from "next/navigation";
+import { qk } from "@/lib/query/keys";
+import { sellerDelivery } from "@/lib/api/delivery-settings";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import {
   AlertCircle,
@@ -358,6 +360,7 @@ export default function StoreDesignPage() {
 
   const isSm = useMediaQuery("(min-width: 640px)");
 
+  const deliveryQuery = useQuery({ queryKey: qk.seller.delivery, queryFn: sellerDelivery.get });
   const productsQuery = useQuery({
     queryKey: ["store-design", "products"],
     queryFn: () => fetchProducts(),
@@ -566,7 +569,7 @@ export default function StoreDesignPage() {
   const previewProps = {
     reviewPreview: active === "productPage" && reviewPreview,
     onReviewPreviewChange: setReviewPreview,
-    design: previewTemplate ? applyTemplate(design, previewTemplate) : design,
+    design: { ...(previewTemplate ? applyTemplate(design, previewTemplate) : design), freeDeliveryThreshold: deliveryQuery.data?.freeDeliveryThreshold ?? design.freeDeliveryThreshold },
     products,
     categories,
     verified: SELLER_VERIFIED,
@@ -845,30 +848,30 @@ export default function StoreDesignPage() {
       </div>
 
       <div className="fixed inset-x-0 bottom-[calc(3.5625rem+max(0.25rem,env(safe-area-inset-bottom)))] z-40 border-t bg-background/95 px-4 py-3 backdrop-blur lg:bottom-0 xl:hidden">
-        <div className="mx-auto flex max-w-2xl gap-3">
+        <div className="mx-auto flex max-w-2xl gap-2">
           <Button
             variant="outline"
-            className="h-12 flex-1 rounded-full"
+            className="h-11 min-w-0 flex-1 whitespace-normal px-2 text-xs leading-tight sm:text-sm rounded-full"
             onClick={() => setPreviewOpen(true)}
           >
-            <Eye className="mr-2 h-4 w-4" />
-            Live preview
+            <Eye className="hidden sm:mr-2 sm:block sm:h-4 w-4" />
+            <span className="sm:hidden">Preview</span><span className="hidden sm:inline">Live preview</span>
           </Button>
           {canPublish && (
             <a
               href={publishedUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex h-12 flex-1 items-center justify-center rounded-full border bg-background px-4 text-sm font-medium transition hover:bg-muted"
+              className="inline-flex h-11 shrink-0 items-center justify-center rounded-full border bg-background px-4 text-sm font-medium transition hover:bg-muted"
             >
-              <ExternalLink className="mr-2 h-4 w-4" />
+              <ExternalLink className="hidden sm:mr-2 sm:block sm:h-4 w-4" />
               Open
             </a>
           )}
           {mayPublish && (
             <Button
               variant="accent"
-              className="h-12 flex-1 rounded-full bg-primary hover:bg-primary/90"
+              className="h-11 min-w-0 flex-1 whitespace-normal px-2 text-xs leading-tight sm:text-sm rounded-full bg-primary hover:bg-primary/90"
               onClick={handlePublish}
               disabled={publishDisabled}
             >

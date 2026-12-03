@@ -229,7 +229,7 @@ export default function SellerProductsPage() {
               <div
                 role="group"
                 aria-label="Filter by status"
-                className="flex flex-wrap gap-1 rounded-full bg-muted p-1"
+                className="grid w-full grid-cols-2 gap-1 rounded-2xl bg-muted p-1 sm:flex sm:w-auto sm:rounded-full"
               >
                 {filters.map((f) => {
                   const on = filter === f.id;
@@ -240,7 +240,7 @@ export default function SellerProductsPage() {
                       aria-pressed={on}
                       onClick={() => setFilter(f.id)}
                       className={cn(
-                        "inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-sm font-medium transition",
+                        "inline-flex items-center justify-center gap-2 rounded-full px-2 py-2 sm:px-4 text-sm font-medium transition",
                         RING,
                         on
                           ? "bg-card text-foreground shadow-sm"
@@ -395,7 +395,7 @@ function ProductRow({
   return (
     <li
       className={cn(
-        "flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-4 transition hover:bg-muted sm:px-5",
+        "flex flex-wrap items-center gap-x-2 gap-y-2 px-4 py-3 sm:gap-x-4 transition hover:bg-muted sm:px-5",
         ROW_GRID,
       )}
     >
