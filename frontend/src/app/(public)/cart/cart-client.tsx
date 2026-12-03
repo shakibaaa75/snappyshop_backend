@@ -139,7 +139,7 @@ export default function CartClient() {
             </div>
 
             <div>
-              <Card className="sticky top-24 border-muted">
+              <Card className="border-muted lg:sticky lg:top-[calc(var(--market-header-height,120px)+20px)]">
                 <CardHeader>
                   <CardTitle className="text-lg">Summary</CardTitle>
                 </CardHeader>

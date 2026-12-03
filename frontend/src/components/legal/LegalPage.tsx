@@ -30,7 +30,7 @@ export function LegalPage({ doc }: { doc: LegalDoc }) {
       <div className="mt-8 grid gap-8 md:grid-cols-[minmax(190px,1fr)_minmax(0,3fr)]">
         <nav
           aria-label="On this page"
-          className="md:sticky md:top-20 md:self-start text-sm"
+          className="text-sm md:sticky md:top-[calc(var(--market-header-height,120px)+20px)] md:max-h-[calc(100dvh-var(--market-header-height,120px)-40px)] md:self-start md:overflow-y-auto md:pr-2"
         >
           <p className="mb-2 font-semibold">On this page</p>
           <ul className="space-y-1.5">
@@ -49,7 +49,7 @@ export function LegalPage({ doc }: { doc: LegalDoc }) {
 
         <article className="max-w-[83ch] space-y-8 text-base leading-7">
           {doc.sections.map((s) => (
-            <section key={s.id} id={s.id} className="scroll-mt-24">
+            <section key={s.id} id={s.id} className="scroll-mt-[calc(var(--market-header-height,120px)+20px)]">
               <h2 className="mb-2 text-lg font-bold">{s.title}</h2>
               <div className="space-y-2">
                 {s.body.map((line, i) =>
