@@ -1,7 +1,7 @@
 import { marketplaceContact } from "@/lib/marketplace-contact";
 
 /**
- * Snapyshops legal content (English).
+ * SnapyShops legal content (English).
  *
  * HOW TO EDIT
  *  - A body line starting with "- " is shown as a bullet.
@@ -19,7 +19,7 @@ export type LegalDoc = {
 export const LEGAL_META = {
   effectiveDate: "[1 January 2027]",
   lastUpdated: "[1 January 2027]",
-  company: "[Your Legal Company Name]",
+  company: "SnapyShops",
   address: marketplaceContact.location,
   email: marketplaceContact.email,
   refundDaysBuyer: 7, // days after delivery to report a problem
@@ -32,13 +32,13 @@ export const LEGAL_META = {
 export const terms: LegalDoc = {
   slug: "terms",
   title: "Terms & Conditions",
-  intro: "Please read these Terms carefully. By visiting Snapyshops, creating an account, placing an order, opening a store or buying a subscription, you agree to them.",
+  intro: "Please read these Terms carefully. By visiting SnapyShops, creating an account, placing an order, opening a store or buying a subscription, you agree to them.",
   sections: [
     {
       id: "about",
-      title: "1. About Snapyshops and acceptance",
+      title: "1. About SnapyShops and acceptance",
       body: [
-          "Snapyshops (“we”, “us”, “the Platform”) is an online multi-vendor marketplace operated by [Your Legal Company Name], Bangladesh. We let independent sellers open online stores and let buyers purchase from them.",
+          "We’re SnapyShops. We run an online marketplace based in Dhaka, Bangladesh. Independent sellers open their own shops here, and buyers can browse those shops and order directly from them. In these Terms, “we” and “us” mean SnapyShops.",
           "By using the Platform you confirm that you have read, understood and accepted these Terms, our Privacy Policy, our Cookie Policy and our Return & Refund Policy. If you do not agree, please do not use the Platform.",
         ],
     },
@@ -46,8 +46,8 @@ export const terms: LegalDoc = {
       id: "role",
       title: "2. Our role — we are a marketplace",
       body: [
-          "Sellers are independent businesses. When you buy a product, the sale contract is between you and the Seller, not Snapyshops. Sellers are responsible for their product descriptions, prices, stock, quality, packaging, delivery and after-sales service.",
-          "Snapyshops provides the technology, payment collection tools, courier tools and a problem-reporting system. We may step in to help resolve disputes, but we do not guarantee any Seller’s products or conduct.",
+          "Sellers are independent businesses. When you buy a product, the sale contract is between you and the Seller, not SnapyShops. Sellers are responsible for their product descriptions, prices, stock, quality, packaging, delivery and after-sales service.",
+          "SnapyShops provides the technology, payment collection tools, courier tools and a problem-reporting system. We may step in to help resolve disputes, but we do not guarantee any Seller’s products or conduct.",
         ],
     },
     {
@@ -89,7 +89,7 @@ export const terms: LegalDoc = {
       id: "subscriptions",
       title: "6. Seller subscriptions",
       body: [
-          "Snapyshops offers a Free plan and paid plans (currently Pro and Business). You can buy a paid plan for 1 month, 6 months (10% off) or 12 months (20% off). Your first paid purchase also gets an extra 5% off. Current prices, discounts and features are shown on the subscription page of your seller dashboard and may change for future purchases.",
+          "SnapyShops offers a Free plan and paid plans (currently Pro and Business). You can buy a paid plan for 1 month, 6 months (10% off) or 12 months (20% off). Your first paid purchase also gets an extra 5% off. Current prices, discounts and features are shown on the subscription page of your seller dashboard and may change for future purchases.",
           "Paid plans are billed by actual time used, calculated per minute. If you stop or cancel early, the unused minutes are returned to you. The full rules, formula and examples are in our Return & Refund Policy (Part B), which forms part of these Terms.",
           "Plans set by an admin as a free offer or trial give no access until you claim them, and have no cash value or refund.",
         ],
@@ -110,9 +110,9 @@ export const terms: LegalDoc = {
       id: "ip",
       title: "8. Content and intellectual property",
       body: [
-          "The Snapyshops name, logo, design and software belong to us. You may not copy or reuse them without written permission.",
+          "The SnapyShops name, logo, design and software belong to us. You may not copy or reuse them without written permission.",
           "You keep ownership of the content you upload (photos, descriptions, logos). You give us a non-exclusive, worldwide, royalty-free licence to host, display, resize and promote that content on and for the Platform. You promise you have the right to upload it.",
-          `If you believe content on Snapyshops infringes your rights, email us at ${marketplaceContact.email} with proof and we will review it.`,
+          `If you believe content on SnapyShops infringes your rights, email us at ${marketplaceContact.email} with proof and we will review it.`,
         ],
     },
     {
@@ -120,7 +120,7 @@ export const terms: LegalDoc = {
       title: "9. Suspension, restriction and termination",
       body: [
           "We may warn, restrict, suspend or ban an account, hide a store and its products, or cancel orders if we reasonably believe these Terms were broken, the law was violated, fraud is suspected, or a buyer or the Platform may be harmed.",
-          "A suspended or banned store is not shown publicly. You can stop using Snapyshops at any time. Any amount due to you or by you at that time is settled under the Refund Policy and these Terms.",
+          "A suspended or banned store is not shown publicly. You can stop using SnapyShops at any time. Any amount due to you or by you at that time is settled under the Refund Policy and these Terms.",
           "Orders already paid by buyers will be fulfilled or refunded as required to protect buyers.",
         ],
     },
@@ -129,7 +129,7 @@ export const terms: LegalDoc = {
       title: "10. Disclaimer and limit of liability",
       body: [
           "The Platform is provided “as is” and “as available”. We work hard for reliable service but do not promise it will always be uninterrupted or error-free.",
-          "To the fullest extent allowed by law, Snapyshops is not liable for Seller conduct, product quality, courier delays, payment-provider outages, or indirect or consequential loss (such as lost profit or lost data). Our total liability to you for any claim is limited to the amount you paid to Snapyshops in the 3 months before the claim.",
+          "To the fullest extent allowed by law, SnapyShops is not liable for Seller conduct, product quality, courier delays, payment-provider outages, or indirect or consequential loss (such as lost profit or lost data). Our total liability to you for any claim is limited to the amount you paid to SnapyShops in the 3 months before the claim.",
           "Nothing in these Terms removes any right you have under the Consumer Rights Protection Act 2009 or other mandatory laws of Bangladesh.",
         ],
     },
@@ -137,7 +137,7 @@ export const terms: LegalDoc = {
       id: "indemnity",
       title: "11. Your responsibility (indemnity)",
       body: [
-          "If your content, products or conduct breaks the law or these Terms and this causes a claim, loss or cost to Snapyshops, you agree to compensate us for it, including reasonable legal fees.",
+          "If your content, products or conduct breaks the law or these Terms and this causes a claim, loss or cost to SnapyShops, you agree to compensate us for it, including reasonable legal fees.",
         ],
     },
     {
@@ -177,7 +177,7 @@ export const terms: LegalDoc = {
 export const privacy: LegalDoc = {
   slug: "privacy",
   title: "Privacy Policy",
-  intro: "Your privacy matters to us. This policy explains what personal data Snapyshops collects, why, who sees it, and the choices you have. We never sell your personal data.",
+  intro: "Your privacy matters to us. This policy explains what personal data SnapyShops collects, why, who sees it, and the choices you have. We never sell your personal data.",
   sections: [
     {
       id: "collect",
@@ -262,7 +262,7 @@ export const privacy: LegalDoc = {
     {
       id: "children",
       title: "9. Children",
-      body: ["Snapyshops is not for children under 18 without a parent or guardian. We do not knowingly collect data from children. If you believe a child gave us data, contact us and we will delete it."],
+      body: ["SnapyShops is not for children under 18 without a parent or guardian. We do not knowingly collect data from children. If you believe a child gave us data, contact us and we will delete it."],
     },
     {
       id: "transfer",
@@ -326,8 +326,8 @@ export const refund: LegalDoc = {
       id: "a-process",
       title: "A4. How it is handled",
       body: [
-          "1) You report the problem. 2) The Seller and Snapyshops review it (usually within 3 working days) and may ask for more proof. 3) If approved, the Seller or courier collects the item (if a return is needed) or we resolve it with a replacement or refund. 4) Your report is marked resolved, rejected or withdrawn, and you are told by notification.",
-          "If the Seller does not respond or you disagree with the result, Snapyshops may review the case and make a fair final decision for the order.",
+          "1) You report the problem. 2) The Seller and SnapyShops review it (usually within 3 working days) and may ask for more proof. 3) If approved, the Seller or courier collects the item (if a return is needed) or we resolve it with a replacement or refund. 4) Your report is marked resolved, rejected or withdrawn, and you are told by notification.",
+          "If the Seller does not respond or you disagree with the result, SnapyShops may review the case and make a fair final decision for the order.",
         ],
     },
     {
@@ -411,7 +411,7 @@ export const refund: LegalDoc = {
 export const cookiePolicy: LegalDoc = {
   slug: "cookie-policy",
   title: "Cookie Policy",
-  intro: "This policy explains what cookies and similar technologies Snapyshops uses, why, and how you can control them. It should be read with our Privacy Policy.",
+  intro: "This policy explains what cookies and similar technologies SnapyShops uses, why, and how you can control them. It should be read with our Privacy Policy.",
   sections: [
     {
       id: "what",
@@ -428,7 +428,7 @@ export const cookiePolicy: LegalDoc = {
           "- session_token — keeps you signed in. Secure, HttpOnly (scripts cannot read it) and short-lived.",
           "- refresh_token — safely renews your sign-in without asking for your password again. HttpOnly and used only on our sign-in routes.",
           "- oauth_state_google / oauth_state_apple — protects “Sign in with Google / Apple” from forgery. Lasts about 10 minutes and is deleted after use.",
-          "- admin_gate — used only by Snapyshops administrators after extra verification.",
+          "- admin_gate — used only by SnapyShops administrators after extra verification.",
           "- Cart, last checkout and onboarding data (stored in your browser) — remember your cart, your latest order result and your store set-up progress so you do not lose them.",
         ],
     },
@@ -475,7 +475,7 @@ export const cookiePolicy: LegalDoc = {
       body: [
           "- Marketplace: optional tracking is enabled by default. You can disable it in Cookie settings in the footer.",
           "- Seller stores: your choice is saved separately for each store. Some sellers require you to enable optional tracking before their pixels load.",
-          "- Change your mind: click “Cookie settings” in the footer of Snapyshops, or “Privacy choices” at the bottom of a store page, at any time. Withdrawing consent is as easy as giving it.",
+          "- Change your mind: click “Cookie settings” in the footer of SnapyShops, or “Privacy choices” at the bottom of a store page, at any time. Withdrawing consent is as easy as giving it.",
           "- Browser privacy signal: if your browser sends Global Privacy Control or Do Not Track, we treat optional cookies as rejected, even if you press Accept.",
           "- Browser settings: you can block or delete cookies and clear site data in your browser. If you block essential cookies, sign-in, cart and checkout may not work.",
           "- Mobile apps and ad settings: you can also limit ad personalisation in your Google, Meta and TikTok account settings.",
